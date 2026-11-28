@@ -1254,7 +1254,7 @@ function init(D){
       const jm=()=>M['j'+team.id];
       const torso=add(G.torso,jm());torso.scale.set(.86,1,1.12);link(torso,V(-.13,1.08),V(.1,1.37),.24);
       const head=add(G.head,M.skin[skinIdx],V(.25,1.62));
-      const helmet=add(G.helmet,M['h'+team.id],V(.235,1.655));helmet.scale.set(1.12,1,1.04);helmet.rotation.z=-.28;
+      const helmet=add(G.helmet,M['h'+team.id],V(.25,1.66));helmet.scale.set(1.12,1,1.04);helmet.rotation.z=-.1;
       const legs=[1,-1].map(s=>({s,th:add(G.thigh,M.shorts),sn:add(G.shin,M.skin[skinIdx]),sh:add(G.shoe,M.shoe)}));
       const armsB=[1,-1].map(s=>{const u=add(G.uarm,jm()),f=add(G.farm,M.skin[skinIdx]),h=add(G.hand,M.saddle);
         const sp=V(.07,1.36,s*.2),hp=V(.43,1.0,s*.22),e=ik({x:sp.x,y:sp.y},{x:hp.x,y:hp.y},.26,.26,-1),ep=V(e[0],e[1],s*.25);
