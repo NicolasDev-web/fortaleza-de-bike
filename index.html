@@ -1419,7 +1419,7 @@ function init(D){
       <div class="r-hud"><div class="r-spd"><b id="rSpd">0</b> km/h</div>
         <div class="r-where">Você está em: <span class="r-type" id="rType"><span class="dot" id="rDot"></span><span id="rTypeT">Ciclovia</span></span></div>
         <div class="r-bairro" id="rBairro"></div><div class="r-dist" id="rDist"></div></div>
-      <div class="r-top"><button type="button" class="r-btn" id="rCam">Câmera: atrás <kbd>C</kbd></button><button type="button" class="r-btn" id="rExit">Sair <kbd>Esc</kbd></button></div>
+      <div class="r-top"><button type="button" class="r-btn" id="rCam">Câmera: atrás <kbd>C</kbd></button><button type="button" class="r-btn" id="rMapa">Mapa: ruas <kbd>M</kbd></button><button type="button" class="r-btn" id="rExit">Sair <kbd>Esc</kbd></button></div>
       <canvas class="r-mini" id="rMini" aria-hidden="true"></canvas><div class="r-attr" id="rAttr" hidden>© OpenStreetMap contributors © CARTO</div>
       <div class="r-toast" id="rToast" role="status" aria-live="polite"></div>
       <div class="r-hint" id="rHint"></div>
@@ -1497,7 +1497,10 @@ function init(D){
       x.lineWidth=2;x.lineCap='round';segs.forEach((sg,i)=>{x.strokeStyle=css(TY[sg.t].tok);x.beginPath();SM[i].forEach(([a,c],k)=>k?x.lineTo(tx(a),tz(c)):x.moveTo(tx(a),tz(c)));x.stroke()})}
     // ----- ruas reais (tiles CARTO): aprimoramento progressivo, só se carregarem -----
     const TILE={ok:null,cache:new Map(),group:null,check:0,zNow:17};
-    const tileURL=(z,x,y)=>`https://${'abcd'[(x+y)%4]}.basemaps.cartocdn.com/${isDark()?'dark_all':'rastertiles/voyager'}/${z}/${x}/${y}.png`;
+    let MAPSAT=false;try{MAPSAT=localStorage.getItem('fdbSat')==='1'}catch(_){}
+    const tileURL=(z,x,y)=>MAPSAT?`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`:`https://${'abcd'[(x+y)%4]}.basemaps.cartocdn.com/${isDark()?'dark_all':'rastertiles/voyager'}/${z}/${x}/${y}.png`;
+    const ATTR=()=>MAPSAT?'Imagem: Esri, Maxar, Earthstar Geographics':'© OpenStreetMap contributors © CARTO';
+    function setMapa(v){MAPSAT=v;try{localStorage.setItem('fdbSat',v?'1':'0')}catch(_){}const b=$('rMapa');if(b)b.innerHTML=`Mapa: ${v?'satélite':'ruas'} <kbd>M</kbd>`;$('rAttr').textContent=ATTR();if(TILE.group)tilesClear();TILE.check=0}
     const t2lng=(x,z)=>x/2**z*360-180,t2lat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/2**z)))*180/Math.PI;
     const lng2t=(lng,z)=>(lng+180)/360*2**z,lat2t=(lat,z)=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z};
     const tLoader=new T.TextureLoader();tLoader.setCrossOrigin('anonymous');
@@ -1606,10 +1609,11 @@ function init(D){
       lastT=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);ov.focus()}
     function close(){rideOn=false;ov.hidden=true;cancelAnimationFrame(raf);document.documentElement.style.overflow=prevOverflow;Object.keys(keys).forEach(k=>keys[k]=0);dirty=true;rb.focus()}
     function setCamBtn(){$('rCam').innerHTML=`Câmera: ${st.fp?'do ciclista':'atrás'} <kbd>C</kbd>`}
-    rb.addEventListener('click',open);$('rExit').addEventListener('click',close);$('rCam').addEventListener('click',()=>{st.fp=!st.fp;setCamBtn()});
+    rb.addEventListener('click',open);$('rExit').addEventListener('click',close);$('rCam').addEventListener('click',()=>{st.fp=!st.fp;setCamBtn()});$('rMapa').addEventListener('click',()=>setMapa(!MAPSAT));setMapa(MAPSAT);
     const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ShiftLeft:'turbo',ShiftRight:'turbo'};
     window.addEventListener('keydown',e=>{if(!rideOn)return;if(e.key==='Escape'){e.preventDefault();close();return}
       if(e.code==='KeyC'&&!e.repeat){st.fp=!st.fp;setCamBtn();return}
+      if(e.code==='KeyM'&&!e.repeat){setMapa(!MAPSAT);return}
       const k=KM[e.code];if(k){keys[k]=1;e.preventDefault()}});
     window.addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=0});
     window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=0));
