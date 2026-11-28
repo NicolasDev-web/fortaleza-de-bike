@@ -1132,16 +1132,16 @@ function init(D){
   const SPEED={v:1,f:.8,r:.6};
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isDark=()=>{const t=document.documentElement.getAttribute('data-theme');return t==='dark'||(t!=='light'&&mq.matches)};
-  // ruas reais no mapa 2D (CARTO), só se os tiles carregarem; mistura suave sobre bairros e malha
-  (function(){const ATT='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>';
+  // ruas reais no mapa 2D (Esri, sem chave), só se os tiles carregarem; mistura suave sobre bairros e malha
+  (function(){const ATT='Mapa: Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
     const pane=map.createPane('ruas');pane.classList.add('ruas-pane');pane.style.zIndex=420;let lay=null,style=null;
-    const url=st=>`https://{s}.basemaps.cartocdn.com/${st}/{z}/{x}/{y}.png`;
-    function apply(){const want=isDark()?'dark_all':'light_all';if(want===style)return;style=want;
+    const url=st=>`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${st}/MapServer/tile/{z}/{y}/{x}`;
+    function apply(){const want=isDark()?'World_Dark_Gray_Base':'World_Light_Gray_Base';if(want===style)return;style=want;
       pane.style.mixBlendMode=isDark()?'screen':'multiply';pane.style.opacity=isDark()?.5:.55;
-      if(lay)map.removeLayer(lay);lay=L.tileLayer(url(want),{subdomains:'abcd',pane:'ruas',attribution:ATT,maxZoom:19}).addTo(map)}
+      if(lay)map.removeLayer(lay);lay=L.tileLayer(url(want),{pane:'ruas',attribution:ATT,maxNativeZoom:16,maxZoom:19}).addTo(map)}
     const probe=new Image();probe.onload=()=>{apply();mq.addEventListener&&mq.addEventListener('change',()=>setTimeout(apply,40));
       new MutationObserver(()=>setTimeout(apply,40)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})};
-    probe.onerror=()=>{};probe.src='https://a.basemaps.cartocdn.com/light_all/12/1609/2090.png'})();
+    probe.onerror=()=>{};probe.src='https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/12/2090/1609'})();
   const mpx=(a,b)=>{const k=Math.cos(a[0]*Math.PI/180);const dx=(b[1]-a[1])*111320*k,dy=(b[0]-a[0])*110540;return Math.hypot(dx,dy)};
   function mkPath(ll,t){const cum=[0];for(let i=1;i<ll.length;i++)cum.push(cum[i-1]+mpx(ll[i-1],ll[i]));return {ll,t,cum,len:cum[cum.length-1]}}
   function at(p,d){d=Math.max(0,Math.min(p.len,d));let lo=0,hi=p.cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(p.cum[m]<=d)lo=m;else hi=m}
@@ -1420,7 +1420,7 @@ function init(D){
         <div class="r-where">Você está em: <span class="r-type" id="rType"><span class="dot" id="rDot"></span><span id="rTypeT">Ciclovia</span></span></div>
         <div class="r-bairro" id="rBairro"></div><div class="r-dist" id="rDist"></div></div>
       <div class="r-top"><button type="button" class="r-btn" id="rCam">Câmera: atrás <kbd>C</kbd></button><button type="button" class="r-btn" id="rMapa">Mapa: ruas <kbd>M</kbd></button><button type="button" class="r-btn" id="rExit">Sair <kbd>Esc</kbd></button></div>
-      <canvas class="r-mini" id="rMini" aria-hidden="true"></canvas><div class="r-attr" id="rAttr" hidden>© OpenStreetMap contributors © CARTO</div>
+      <canvas class="r-mini" id="rMini" aria-hidden="true"></canvas><div class="r-attr" id="rAttr" hidden>Mapa: Esri, HERE, Garmin, © OpenStreetMap contributors</div>
       <div class="r-toast" id="rToast" role="status" aria-live="polite"></div>
       <div class="r-hint" id="rHint"></div>
       <div class="r-pad">
@@ -1495,11 +1495,11 @@ function init(D){
       const x=miniBase.getContext('2d');x.fillStyle=css('--sea');x.fillRect(0,0,w,h);const tx=v=>(v-X0)*s+10,tz=v=>(v-Z0)*s+10;
       x.fillStyle=css('--land');x.strokeStyle=css('--landline');x.lineWidth=.8;BR.forEach(b=>b.rings.forEach(r=>{x.beginPath();r.forEach(([a,c],i)=>i?x.lineTo(tx(a),tz(c)):x.moveTo(tx(a),tz(c)));x.closePath();x.fill();x.stroke()}));
       x.lineWidth=2;x.lineCap='round';segs.forEach((sg,i)=>{x.strokeStyle=css(TY[sg.t].tok);x.beginPath();SM[i].forEach(([a,c],k)=>k?x.lineTo(tx(a),tz(c)):x.moveTo(tx(a),tz(c)));x.stroke()})}
-    // ----- ruas reais (tiles CARTO): aprimoramento progressivo, só se carregarem -----
+    // ----- ruas reais (tiles Esri): aprimoramento progressivo, só se carregarem -----
     const TILE={ok:null,cache:new Map(),group:null,check:0,zNow:17};
     let MAPSAT=true;try{const v=localStorage.getItem('fdbSat');if(v!==null)MAPSAT=v==='1'}catch(_){}
-    const tileURL=(z,x,y)=>MAPSAT?`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`:`https://${'abcd'[(x+y)%4]}.basemaps.cartocdn.com/${isDark()?'dark_all':'rastertiles/voyager'}/${z}/${x}/${y}.png`;
-    const ATTR=()=>MAPSAT?'Imagem: Esri, Maxar, Earthstar Geographics':'© OpenStreetMap contributors © CARTO';
+    const tileURL=(z,x,y)=>MAPSAT?`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`:`https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`;
+    const ATTR=()=>MAPSAT?'Imagem: Esri, Maxar, Earthstar Geographics':'Mapa: Esri, HERE, Garmin, © OpenStreetMap contributors';
     function setMapa(v){MAPSAT=v;try{localStorage.setItem('fdbSat',v?'1':'0')}catch(_){}const b=$('rMapa');if(b)b.innerHTML=`Mapa: ${v?'satélite':'ruas'} <kbd>M</kbd>`;$('rAttr').textContent=ATTR();if(TILE.group)tilesClear();TILE.check=0}
     const t2lng=(x,z)=>x/2**z*360-180,t2lat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/2**z)))*180/Math.PI;
     const lng2t=(lng,z)=>(lng+180)/360*2**z,lat2t=(lat,z)=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z};
@@ -1511,7 +1511,7 @@ function init(D){
       m.scale.set(xe-xw,1,zs-zn);m.position.set((xw+xe)/2,0,(zn+zs)/2);m.visible=false;m.renderOrder=z===17?-4:-5;
       e={k,m,last:performance.now(),ready:false};TILE.cache.set(k,e);TILE.group.add(m);
       tLoader.load(tileURL(z,x,y),tex=>{if(!TILE.cache.has(k)){tex.dispose();return}tex.encoding=T.sRGBEncoding;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
-        mat.map=tex;if(!MAPSAT&&!isDark())mat.color.set(0xc9c2b4);mat.needsUpdate=true;e.ready=true},undefined,()=>{e.failed=true});
+        mat.map=tex;if(!MAPSAT)mat.color.set(isDark()?0x7d8280:0xe6e1d8);mat.needsUpdate=true;e.ready=true},undefined,()=>{e.failed=true});
       return e}
     function tileDrop(e){TILE.cache.delete(e.k);TILE.group.remove(e.m);if(e.m.material.map)e.m.material.map.dispose();e.m.material.dispose()}
     function tilesClear(){[...TILE.cache.values()].forEach(tileDrop)}
