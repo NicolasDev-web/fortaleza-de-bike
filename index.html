@@ -1497,7 +1497,7 @@ function init(D){
       x.lineWidth=2;x.lineCap='round';segs.forEach((sg,i)=>{x.strokeStyle=css(TY[sg.t].tok);x.beginPath();SM[i].forEach(([a,c],k)=>k?x.lineTo(tx(a),tz(c)):x.moveTo(tx(a),tz(c)));x.stroke()})}
     // ----- ruas reais (tiles CARTO): aprimoramento progressivo, só se carregarem -----
     const TILE={ok:null,cache:new Map(),group:null,check:0,zNow:17};
-    let MAPSAT=false;try{MAPSAT=localStorage.getItem('fdbSat')==='1'}catch(_){}
+    let MAPSAT=true;try{const v=localStorage.getItem('fdbSat');if(v!==null)MAPSAT=v==='1'}catch(_){}
     const tileURL=(z,x,y)=>MAPSAT?`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`:`https://${'abcd'[(x+y)%4]}.basemaps.cartocdn.com/${isDark()?'dark_all':'rastertiles/voyager'}/${z}/${x}/${y}.png`;
     const ATTR=()=>MAPSAT?'Imagem: Esri, Maxar, Earthstar Geographics':'© OpenStreetMap contributors © CARTO';
     function setMapa(v){MAPSAT=v;try{localStorage.setItem('fdbSat',v?'1':'0')}catch(_){}const b=$('rMapa');if(b)b.innerHTML=`Mapa: ${v?'satélite':'ruas'} <kbd>M</kbd>`;$('rAttr').textContent=ATTR();if(TILE.group)tilesClear();TILE.check=0}
@@ -1511,7 +1511,7 @@ function init(D){
       m.scale.set(xe-xw,1,zs-zn);m.position.set((xw+xe)/2,0,(zn+zs)/2);m.visible=false;m.renderOrder=z===17?-4:-5;
       e={k,m,last:performance.now(),ready:false};TILE.cache.set(k,e);TILE.group.add(m);
       tLoader.load(tileURL(z,x,y),tex=>{if(!TILE.cache.has(k)){tex.dispose();return}tex.encoding=T.sRGBEncoding;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
-        mat.map=tex;mat.needsUpdate=true;e.ready=true},undefined,()=>{e.failed=true});
+        mat.map=tex;if(!MAPSAT&&!isDark())mat.color.set(0xc9c2b4);mat.needsUpdate=true;e.ready=true},undefined,()=>{e.failed=true});
       return e}
     function tileDrop(e){TILE.cache.delete(e.k);TILE.group.remove(e.m);if(e.m.material.map)e.m.material.map.dispose();e.m.material.dispose()}
     function tilesClear(){[...TILE.cache.values()].forEach(tileDrop)}
