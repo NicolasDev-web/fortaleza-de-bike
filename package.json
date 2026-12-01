@@ -1,0 +1,19 @@
+{
+  "name": "fortaleza-de-bike",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mapa interativo e corrida 3D da malha cicloviária de Fortaleza",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

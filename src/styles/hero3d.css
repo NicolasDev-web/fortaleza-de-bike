@@ -1,0 +1,214 @@
+.riderbox {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  box-shadow: 0 8px 26px rgba(12, 24, 20, 0.06);
+}
+
+.hero3d {
+  position: relative;
+  height: 292px;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(110% 85% at 50% 24%, color-mix(in srgb, var(--ciclovia) 14%, var(--bg)) 0%, var(--bg) 68%, color-mix(in srgb, var(--ink) 6%, var(--bg)) 100%);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hero3d.dragging {
+  cursor: grabbing;
+}
+
+.hero3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-club-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 11px 6px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  pointer-events: none;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+}
+
+.hero-crest {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.24));
+}
+
+.hero-club-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.08;
+}
+
+.teamname {
+  font-family: var(--f-display);
+  font-stretch: 112%;
+  font-weight: 800;
+  font-size: 1.02rem;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.teamnick {
+  font-family: var(--f-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hero3d .hint {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 2;
+  font-family: var(--f-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  pointer-events: none;
+}
+
+.ridebtn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--f-display);
+  font-stretch: 108%;
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.01em;
+  color: #051c16;
+  background: linear-gradient(135deg, var(--ciclovia), color-mix(in srgb, var(--ciclovia) 78%, #10b981));
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--ciclovia) 42%, transparent);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.ridebtn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ciclovia) 44%, transparent);
+}
+
+.ridebtn:active {
+  transform: translateY(0);
+}
+
+.ridebtn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.teampick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.teambtn {
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.teambtn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teambtn:hover {
+  border-color: color-mix(in srgb, var(--ink) 45%, var(--line));
+  background: var(--panel);
+}
+
+.teambtn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ciclovia) 11%, var(--panel));
+  border-color: var(--ciclovia);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ciclovia) 35%, transparent);
+}
+
+.teambtn:focus-visible {
+  outline: 2px solid var(--ciclorrota);
+  outline-offset: 2px;
+}
+
+.club-crest {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.22));
+}
+
+@media (max-width: 520px) {
+  .hero3d {
+    height: 268px;
+  }
+
+  .hero3d .hint {
+    display: none;
+  }
+
+  .teambtn {
+    padding: 7px 6px;
+    font-size: 0.8rem;
+    gap: 5px;
+  }
+
+  .club-crest {
+    width: 21px;
+    height: 21px;
+  }
+}

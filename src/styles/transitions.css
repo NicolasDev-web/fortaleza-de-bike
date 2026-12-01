@@ -1,0 +1,744 @@
+/* Barra de progresso de leitura fixa no topo + ponto luminoso */
+.read-progress {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 60;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--ciclovia), var(--ciclorrota));
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--ciclorrota) 55%, transparent),
+    0 0 4px color-mix(in srgb, var(--ciclovia) 65%, transparent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.read-progress-spark {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) - 3.5px);
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  z-index: 61;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle, #ffffff 0%, var(--ciclorrota) 48%, transparent 76%);
+  box-shadow:
+    0 0 12px var(--ciclorrota),
+    0 0 22px color-mix(in srgb, var(--ciclovia) 80%, transparent);
+  transform: translate3d(0, 0, 0);
+  transition: opacity 200ms ease;
+  will-change: transform, opacity;
+}
+
+/* Aura cromática nas bordas do mapa + pulso na troca de capítulo */
+.map-aura {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: min(460px, 40vw);
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    circle at 50% 4%,
+    color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 11%, transparent) 0%,
+    transparent 56%
+  );
+  box-shadow: inset 0 0 90px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 14%, transparent);
+  transition:
+    box-shadow 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 520ms ease;
+}
+
+.map-aura.is-pulsing {
+  animation: mapAuraPulse 880ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes mapAuraPulse {
+  0% {
+    box-shadow:
+      inset 0 0 50px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 12%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 10%, transparent);
+  }
+  35% {
+    box-shadow:
+      inset 0 0 135px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 38%, transparent),
+      inset 0 0 0 2px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 52%, transparent);
+  }
+  100% {
+    box-shadow:
+      inset 0 0 90px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 14%, transparent),
+      inset 0 0 0 0 transparent;
+  }
+}
+
+/* Banner cinematográfico de capítulo no topo-centro do mapa */
+.chapter-banner {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top, 0px));
+  left: calc(min(460px, 40vw) + (100vw - min(460px, 40vw)) / 2);
+  transform: translateX(-50%) translateY(-18px) scale(0.94);
+  z-index: 16;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  max-width: min(380px, calc(100vw - min(460px, 40vw) - 48px));
+  padding: 9px 18px 11px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--panel-elevated, var(--panel)) 88%, #040907);
+  backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 48%, var(--line));
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.5),
+    0 0 28px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 22%, transparent);
+  opacity: 0;
+  filter: blur(6px);
+  transition:
+    opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 320ms ease,
+    border-color 300ms ease;
+}
+
+.chapter-banner.is-visible {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.cb-num {
+  font-family: var(--f-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--chapter-accent, var(--ciclovia));
+  text-shadow: 0 0 12px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 60%, transparent);
+  flex-shrink: 0;
+}
+
+.cb-title {
+  font-family: var(--f-display);
+  font-stretch: 112%;
+  font-weight: 800;
+  font-size: 0.96rem;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cb-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: linear-gradient(
+    90deg,
+    var(--chapter-accent, var(--ciclovia)),
+    color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 55%, #ffffff)
+  );
+  box-shadow: 0 0 12px var(--chapter-accent, var(--ciclovia));
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.chapter-banner.is-sweeping .cb-bar {
+  transform: scaleX(1);
+  transition: transform 1750ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Trilho de capítulos (Desktop: junto à divisa narrativa / mapa) */
+.chapter-rail {
+  position: fixed;
+  left: calc(min(460px, 40vw) + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.rail-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  color: var(--ink);
+  font: inherit;
+}
+
+.rail-btn:focus-visible {
+  outline: 2px solid var(--chapter-accent, var(--ciclorrota));
+  outline-offset: 2px;
+}
+
+.rail-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--muted);
+  opacity: 0.45;
+  transition:
+    height 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease,
+    background-color 220ms ease,
+    box-shadow 260ms ease,
+    transform 220ms ease;
+}
+
+.rail-btn:hover .rail-dot,
+.rail-btn:focus-visible .rail-dot {
+  opacity: 0.95;
+  transform: scale(1.25);
+  background: var(--chapter-accent, var(--ciclovia));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 60%, transparent);
+}
+
+.rail-btn.is-active .rail-dot {
+  width: 8px;
+  height: 18px;
+  opacity: 1;
+  transform: none;
+  background: var(--chapter-accent, var(--ciclovia));
+  box-shadow:
+    0 0 14px var(--chapter-accent, var(--ciclovia)),
+    0 0 0 3px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 24%, transparent);
+}
+
+.rail-label {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-5px);
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel-elevated, var(--panel)) 92%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--ink);
+  font-family: var(--f-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  transition:
+    opacity 200ms ease,
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.rail-btn:hover .rail-label,
+.rail-btn:focus-visible .rail-label {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+  border-color: var(--chapter-accent, var(--line));
+}
+
+.rail-btn.is-active .rail-label {
+  opacity: 0.98;
+  transform: translateY(-50%) translateX(0);
+  border-color: color-mix(in srgb, var(--chapter-accent, var(--line)) 58%, var(--line));
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.4),
+    0 0 14px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 22%, transparent);
+}
+
+/* Mobile: faixa horizontal compacta, banner e aura ajustados ao mapa superior */
+@media (max-width: 760px) {
+  .story {
+    padding-top: 42px;
+  }
+
+  .map-aura {
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: auto;
+    height: 46vh;
+    z-index: 4;
+  }
+
+  .chapter-banner {
+    left: 50%;
+    top: max(10px, env(safe-area-inset-top, 0px));
+    max-width: calc(100vw - 88px);
+    padding: 7px 13px 9px;
+  }
+
+  .cb-title {
+    font-size: 0.86rem;
+  }
+
+  .chapter-rail {
+    top: 46vh;
+    left: 0;
+    right: 0;
+    transform: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    box-shadow: none;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+  }
+
+  .chapter-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rail-btn {
+    width: auto;
+    height: auto;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    transition:
+      border-color 200ms ease,
+      background-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+
+  .rail-dot {
+    width: 6px;
+    height: 6px;
+    opacity: 0.6;
+  }
+
+  .rail-btn.is-active .rail-dot {
+    width: 7px;
+    height: 7px;
+    box-shadow: 0 0 8px var(--chapter-accent, var(--ciclovia));
+  }
+
+  .rail-label {
+    position: static;
+    transform: none;
+    opacity: 1;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+
+  .rail-btn.is-active {
+    border-color: var(--chapter-accent, var(--ciclovia));
+    background: color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 14%, var(--panel));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 20%, transparent);
+  }
+
+  .rail-btn.is-active .rail-label {
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: none;
+  }
+}
+
+/* Coreografia de entrada e foco dramático das seções (.step) */
+.step {
+  position: relative;
+  transform-origin: left center;
+  transition:
+    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 420ms ease;
+}
+
+.step:not(.active) {
+  opacity: 0.36;
+  transform: scale(0.975);
+}
+
+.step:not(.active):hover,
+.step:not(.active):focus-within {
+  opacity: 0.72;
+  transform: scale(0.99);
+}
+
+.step.active {
+  opacity: 1;
+  transform: scale(1);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 8%, var(--panel-elevated, var(--panel))) 0%,
+    color-mix(in srgb, var(--panel-elevated, var(--panel)) 40%, transparent) 68%,
+    transparent 100%
+  );
+}
+
+.step::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(
+    180deg,
+    var(--chapter-accent, var(--ciclovia)),
+    color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 48%, #ffffff),
+    var(--chapter-accent, var(--ciclovia))
+  );
+  background-size: 100% 220%;
+  opacity: 0;
+  transform: scaleY(0.2);
+  transform-origin: center;
+  transition:
+    opacity 300ms ease,
+    transform 440ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 360ms ease;
+}
+
+.step.active::before {
+  opacity: 1;
+  transform: scaleY(1);
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 68%, transparent),
+    4px 0 24px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 28%, transparent);
+  animation: accentFlow 3.2s linear infinite;
+}
+
+@keyframes accentFlow {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 0% 220%;
+  }
+}
+
+.step .eyebrow {
+  transition:
+    color 280ms ease,
+    text-shadow 280ms ease;
+}
+
+.step.active .eyebrow {
+  color: var(--chapter-accent, var(--ciclovia));
+  text-shadow: 0 0 16px color-mix(in srgb, var(--chapter-accent, var(--ciclovia)) 36%, transparent);
+}
+
+/* Entrada elástica escalonada dos filhos da seção */
+html.has-motion .step:not(.is-visible) > :is(.eyebrow, h1, h2, p, .big, .riderbox, .legend, .bar, .tablewrap, .card, .routes, .note) {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(22px) scale(0.97);
+}
+
+html.has-motion .step > :is(.eyebrow, h1, h2, p, .big, .riderbox, .legend, .bar, .tablewrap, .card, .routes, .note) {
+  transition:
+    opacity 560ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--stagger-i, 0) * 60ms),
+    transform 640ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--stagger-i, 0) * 60ms),
+    filter 520ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--stagger-i, 0) * 60ms),
+    color 280ms ease;
+}
+
+html.has-motion .step.is-visible > :is(.eyebrow, h1, h2, p, .big, .riderbox, .legend, .bar, .tablewrap, .card, .routes, .note) {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateY(0) scale(1);
+}
+
+/* Stagger individual em linhas de tabela e botões de rota */
+html.has-motion .step:not(.is-visible) :is(#gapTable tr, #brkTable tr) {
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateX(-10px);
+}
+
+html.has-motion .step :is(#gapTable tr, #brkTable tr) {
+  transition:
+    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1) calc(150ms + var(--row-i, 0) * 42ms),
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1) calc(150ms + var(--row-i, 0) * 42ms),
+    filter 400ms ease calc(150ms + var(--row-i, 0) * 42ms);
+}
+
+html.has-motion .step.is-visible :is(#gapTable tr, #brkTable tr) {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateX(0);
+}
+
+html.has-motion .step:not(.is-visible) .rbtn {
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateY(16px) scale(0.97);
+}
+
+html.has-motion .step .rbtn {
+  transition:
+    opacity 480ms cubic-bezier(0.16, 1, 0.3, 1) calc(140ms + var(--row-i, 0) * 75ms),
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1) calc(140ms + var(--row-i, 0) * 75ms),
+    filter 440ms ease calc(140ms + var(--row-i, 0) * 75ms),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 220ms ease;
+}
+
+html.has-motion .step.is-visible .rbtn {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateY(0) scale(1);
+}
+
+/* Brilho rápido nos números de #bignums ao finalizar contagem */
+#bignums b.is-counted {
+  animation: countFlash 820ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes countFlash {
+  0% {
+    color: var(--ink);
+    text-shadow: 0 0 0 transparent;
+  }
+  32% {
+    color: var(--ciclovia);
+    text-shadow: 0 0 22px color-mix(in srgb, var(--ciclovia) 68%, transparent);
+  }
+  100% {
+    color: var(--ink);
+    text-shadow: 0 0 0 transparent;
+  }
+}
+
+/* Animação suave das barras de proporção */
+.bar i {
+  transition: width 720ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Micro-interações em controles narrativos */
+.chipbtn,
+.topbar-race-btn,
+#gapTable tr[data-ll] {
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    opacity 180ms ease,
+    box-shadow 220ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rbtn:hover,
+.chipbtn:not([style*="cursor:default"]):hover,
+.topbar-race-btn:hover {
+  border-color: var(--muted);
+}
+
+.rbtn:active,
+.chipbtn:not([style*="cursor:default"]):active,
+.topbar-race-btn:active {
+  transform: scale(0.985);
+}
+
+#gapTable tr[data-ll]:hover td {
+  background: color-mix(in srgb, var(--gap) 10%, transparent);
+}
+
+/* Crossfade da legenda do mapa (usa propriedade `translate` para preservar `transform` no mobile) */
+.maplegend {
+  transition:
+    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    translate 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.maplegend.is-fading-out {
+  opacity: 0;
+  translate: 0 6px;
+}
+
+.maplegend.is-fading-in {
+  opacity: 0;
+  translate: 0 -5px;
+  transition: none;
+}
+
+/* Transição dramática zoom-warp escuro do modo corrida 3D (.ride) */
+html.modal-open {
+  overflow: hidden;
+}
+
+.ride {
+  transform-origin: center center;
+  will-change: opacity, transform, filter;
+}
+
+.ride::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--ciclovia) 28%, transparent) 0%,
+    transparent 62%
+  );
+  opacity: 0;
+  transition: opacity 480ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ride.is-entering {
+  opacity: 0;
+  transform: scale(1.12);
+  filter: blur(12px) brightness(1.18);
+  box-shadow: inset 0 0 120px color-mix(in srgb, var(--ciclovia) 35%, transparent);
+}
+
+.ride.is-entering::before {
+  opacity: 1;
+}
+
+.ride.is-open {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0) brightness(1);
+  transition:
+    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 460ms ease;
+}
+
+.ride.is-open::before {
+  opacity: 0;
+}
+
+.ride.is-leaving {
+  opacity: 0;
+  transform: scale(0.94);
+  filter: blur(10px) brightness(0.75);
+  pointer-events: none;
+  transition:
+    opacity 280ms ease,
+    transform 300ms cubic-bezier(0.4, 0, 1, 1),
+    filter 280ms ease;
+}
+
+.ride.is-entering .r-lobby-card {
+  opacity: 0;
+  transform: translateY(28px) scale(0.94);
+  filter: blur(6px);
+}
+
+.ride.is-open .r-lobby-card {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.55),
+    0 0 42px color-mix(in srgb, var(--ciclovia) 18%, transparent);
+  transition:
+    opacity 460ms cubic-bezier(0.16, 1, 0.3, 1) 110ms,
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1) 110ms,
+    filter 440ms ease 110ms,
+    box-shadow 520ms ease 110ms;
+}
+
+.ride.is-leaving .r-lobby-card {
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+  filter: blur(4px);
+  transition:
+    opacity 200ms ease,
+    transform 220ms ease,
+    filter 200ms ease;
+}
+
+/* Acessibilidade: preferência por movimento reduzido */
+@media (prefers-reduced-motion: reduce) {
+  .read-progress,
+  .read-progress-spark,
+  .map-aura,
+  .chapter-banner,
+  .cb-bar,
+  .chapter-rail,
+  .rail-btn,
+  .rail-dot,
+  .rail-label,
+  .step,
+  .step::before,
+  .step > *,
+  .bar i,
+  .chipbtn,
+  .rbtn,
+  .topbar-race-btn,
+  .maplegend,
+  .ride,
+  .ride::before,
+  .ride .r-lobby-card,
+  #bignums b,
+  #gapTable tr,
+  #brkTable tr {
+    transition: none !important;
+    animation: none !important;
+    filter: none !important;
+  }
+
+  .read-progress-spark {
+    display: none;
+  }
+
+  .step:not(.active) {
+    transform: none;
+  }
+
+  html.has-motion .step:not(.is-visible) > :is(.eyebrow, h1, h2, p, .big, .riderbox, .legend, .bar, .tablewrap, .card, .routes, .note),
+  html.has-motion .step:not(.is-visible) :is(#gapTable tr, #brkTable tr),
+  html.has-motion .step:not(.is-visible) .rbtn {
+    opacity: 1;
+    transform: none;
+  }
+
+  .maplegend.is-fading-out,
+  .maplegend.is-fading-in {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .ride.is-entering,
+  .ride.is-leaving,
+  .ride.is-entering .r-lobby-card,
+  .ride.is-leaving .r-lobby-card {
+    transform: none;
+  }
+}

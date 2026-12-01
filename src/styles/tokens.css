@@ -1,0 +1,24 @@
+:root {
+  color-scheme: dark;
+  --bg: #08100e;
+  --panel: #101b18;
+  --panel-elevated: #152420;
+  --ink: #edf4f1;
+  --muted: #93a8a2;
+  --line: #23342f;
+  --land: #162320;
+  --landline: #0a1411;
+  --sea: #070e0c;
+  --ciclovia: #2fe0a8;
+  --ciclofaixa: #ff884d;
+  --ciclorrota: #6ea0ff;
+  --lazer: #ff6ec4;
+  --estacao: #edf4f1;
+  --gap: #ff5470;
+  --ok: #2fe0a8;
+  --ilha: #5b6e69;
+  --chip: #1c2c27;
+  --f-display: "Archivo", "Arial Narrow", Arial, sans-serif;
+  --f-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}

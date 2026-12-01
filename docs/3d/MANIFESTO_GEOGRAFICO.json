@@ -1,0 +1,161 @@
+{
+  "schema_version": "1.0.0",
+  "corridor": "Orla Beira-Mar (Aterrinho da Praia de Iracema -> Meireles -> Enseada do Mucuripe)",
+  "projection": {
+    "lat0": -3.78,
+    "lng0": -38.53,
+    "kx_m_per_deg": 111085.448,
+    "kz_m_per_deg": 110540.0,
+    "dados_json_segments": [29, 35, 38, 26],
+    "route_start_ll": [-3.72320, -38.50617],
+    "route_end_ll": [-3.72178, -38.47895],
+    "route_length_m_approx": 3337.5
+  },
+  "classification_legend": {
+    "verified": "Coordenada geográfica e características construtivas confirmadas por registros públicos (dados.json, SEINF, Marinha do Brasil, IPHAN/Secult, ArchDaily).",
+    "estimated": "Posição projetada ou faixa de implantação estimada a partir do traçado da spline quando o elemento fica adjacente ou fora do eixo viário.",
+    "representative": "Instâncias modulares ou repetidas ao longo da orla (edifícios, hotéis, quiosques, coqueiros, jangadas, mobiliário) com distribuição representativa fiel à tipologia urbana."
+  },
+  "landmarks": [
+    {
+      "id": "ponte_dos_ingleses",
+      "name": "Ponte dos Ingleses (Ponte Metálica)",
+      "lat_lng": [-3.71848, -38.51696],
+      "classification": "verified",
+      "relation_to_route": "external_west",
+      "projected_s_m": 0.0,
+      "distance_from_route_axis_m": 1307.2,
+      "era": "Histórica (1921, tombada em 1989; requalificada anos 1990)",
+      "asset_file": null,
+      "notes": "Localizada na Praia de Iracema a 1,31 km a oeste da Av. Rui Barbosa. Não deve ser colocada em s=200m no Meireles como ocorria no código legado."
+    },
+    {
+      "id": "iracema_guardia_espigao_rui_barbosa",
+      "name": "Estátua de Iracema Guardiã & Espigão da Av. Rui Barbosa",
+      "lat_lng": [-3.72304, -38.50639],
+      "espigao_lat_lng": [-3.72320, -38.50617],
+      "classification": "verified",
+      "relation_to_route": "on_route_start",
+      "projected_s_m": 0.0,
+      "distance_from_route_axis_m": 30.2,
+      "era": "1996 (Zenon Barreto) + Espigão 1960 / requalificação Nova Beira-Mar",
+      "asset_file": "public/assets/models/estatua_iracema.glb",
+      "dimensions_m": { "height": 5.9 },
+      "notes": "Escultura de ~3,7m sobre pedestal de ~2,1m no Aterrinho da Praia de Iracema, voltada para o mar (+X)."
+    },
+    {
+      "id": "espigao_des_moreira_pier_nautico",
+      "name": "Espigão da Av. Desembargador Moreira (Píer do Náutico)",
+      "lat_lng": [-3.72573, -38.49415],
+      "classification": "verified",
+      "relation_to_route": "on_route",
+      "projected_s_m": 1493.6,
+      "distance_from_route_axis_m": 0.0,
+      "era": "Nova Beira-Mar (SEINF)",
+      "asset_file": "public/assets/models/mobiliario_urbano.glb",
+      "sub_nodes": ["Prop_RochaEspigao", "Prop_PosteOrla", "Prop_BancoOrla"],
+      "notes": "Marco divisório entre o aterro largo do Meireles (trecho 29) e o setor Náutico/Feirinha (trecho 35)."
+    },
+    {
+      "id": "nova_feirinha_beira_mar",
+      "name": "Nova Feirinha da Beira-Mar",
+      "lat_lng": [-3.72585, -38.49320],
+      "classification": "verified",
+      "relation_to_route": "on_route",
+      "projected_s_m": 1569.0,
+      "distance_from_route_axis_m": 72.2,
+      "era": "Nova Beira-Mar (2022, Marina Nottingham / SEINF)",
+      "asset_file": "public/assets/models/feirinha_pavilhao.glb",
+      "notes": "Pavilhão modular com membranas tensionadas brancas em formato de velas de jangada sobre mastros e tirantes metálicos."
+    },
+    {
+      "id": "iracema_do_mucuripe_riacho_maceio",
+      "name": "Estátua de Iracema do Mucuripe & Foz do Riacho Maceió",
+      "lat_lng": [-3.72140, -38.48420],
+      "classification": "verified",
+      "relation_to_route": "on_route",
+      "projected_s_m": 2724.7,
+      "distance_from_route_axis_m": 165.8,
+      "era": "1965 (Corbiniano Lins)",
+      "asset_file": "public/assets/models/mobiliario_urbano.glb",
+      "sub_nodes": ["Prop_EstatuaMucuripe"],
+      "notes": "Monumento do centenário de Iracema na Enseada do Mucuripe, próximo à transição do trecho 38 para o trecho 26."
+    },
+    {
+      "id": "mercado_dos_peixes_mucuripe",
+      "name": "Mercado dos Peixes do Mucuripe",
+      "lat_lng": [-3.72160, -38.47984],
+      "classification": "verified",
+      "relation_to_route": "on_route_end",
+      "projected_s_m": 3276.0,
+      "distance_from_route_axis_m": 46.7,
+      "era": "2016 (Fausto Nilo, Ricardo Muratori e Esdras Santos)",
+      "asset_file": "public/assets/models/mercado_peixes.glb",
+      "notes": "Conjunto com cobertura escultural em balanço, boxes numerados e balcões em inox junto à praia do Mucuripe."
+    },
+    {
+      "id": "novo_farol_do_mucuripe",
+      "name": "Novo Farol do Mucuripe",
+      "lat_lng": [-3.72612, -38.47200],
+      "classification": "verified",
+      "relation_to_route": "horizon_east",
+      "projected_s_m": 3337.5,
+      "distance_from_route_axis_m": 908.9,
+      "era": "2017 (Marinha do Brasil / J. Macêdo)",
+      "asset_file": "public/assets/models/farol_mucuripe.glb",
+      "dimensions_m": { "height": 71.1 },
+      "notes": "Torre cilíndrica branca em concreto armado de 71,1m visível como marco dominante a leste-sudeste ao final da enseada."
+    }
+  ],
+  "representative_corridor_elements": [
+    {
+      "id": "torres_residenciais_meireles",
+      "classification": "representative",
+      "assets": ["public/assets/models/edificio_orla_luxo.glb", "public/assets/models/edificio_orla_var2.glb"],
+      "sector": "Rui Barbosa -> Volta da Jurema",
+      "notes": "Edifícios residenciais verticais da fachada atlântica (~38–44m no modelo) com varandas profundas, brises e embasamento com guarita."
+    },
+    {
+      "id": "hoteis_orla",
+      "classification": "representative",
+      "assets": ["public/assets/models/hotel_beira_mar.glb"],
+      "sector": "Meireles / Náutico",
+      "notes": "Tipologia hoteleira (~34m) com porte-cochère, lobby duplo iluminado e varandas anguladas para o mar."
+    },
+    {
+      "id": "quiosques_nova_beira_mar",
+      "classification": "representative",
+      "assets": ["public/assets/models/quiosque_orla.glb"],
+      "sector": "Aterrinho -> Enseada do Mucuripe",
+      "notes": "Módulos padronizados SEINF da Nova Beira-Mar em concreto aparente, pergolado metálico, madeira e guarda-sóis claros."
+    },
+    {
+      "id": "coqueiral_orla",
+      "classification": "representative",
+      "assets": ["public/assets/models/coqueiro_fortaleza.glb"],
+      "sector": "Toda a extensão da orla",
+      "notes": "Coqueiros costeiros inclinados pelo vento alísio SE."
+    },
+    {
+      "id": "jangadas_mucuripe",
+      "classification": "representative",
+      "assets": ["public/assets/models/jangada_cearense.glb"],
+      "sector": "Espelho d'água ao longo do Meireles e Enseada do Mucuripe",
+      "notes": "Embarcações de 6 toras de piúba com vela latina separada (nó Sail) para variação cromática."
+    },
+    {
+      "id": "trafego_urbano_beira_mar",
+      "classification": "estimated",
+      "assets": ["public/assets/models/veiculo_urbano.glb"],
+      "sector": "Faixas de rolamento da Av. Beira-Mar",
+      "notes": "Frota hierárquica (Vehicle_Sedan, Vehicle_Hatch, Vehicle_SUV, Vehicle_Moto) com pivôs de roda independentes."
+    },
+    {
+      "id": "mobiliario_calcadao",
+      "classification": "representative",
+      "assets": ["public/assets/models/mobiliario_urbano.glb"],
+      "sector": "Calçadão, ciclovia e espigões da Nova Beira-Mar",
+      "notes": "Postes modernos sem fiação aérea, bancos concreto/madeira, academia ao ar livre e rochas de granito."
+    }
+  ]
+}

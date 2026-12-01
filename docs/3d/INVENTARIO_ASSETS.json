@@ -1,0 +1,770 @@
+{
+  "blender_version": "4.3.2",
+  "output_dir": "public/assets/models",
+  "total_files": 12,
+  "total_bytes": 8508464,
+  "total_megabytes": 8.11,
+  "total_triangles": 40780,
+  "total_embedded_images": 84,
+  "all_passed": true,
+  "errors": [],
+  "models": [
+    {
+      "file": "coqueiro_fortaleza.glb",
+      "bytes": 443836,
+      "mesh_objects": 1,
+      "vertices": 6828,
+      "triangles": 2276,
+      "materials": [
+        "BainhaFibrosa",
+        "CocoCacho",
+        "CoqueiroCasca",
+        "PalmaSeca",
+        "PalmaVerde"
+      ],
+      "material_count": 5,
+      "uv_layers_max": 1,
+      "meshes_without_uv": 0,
+      "gltf_primitives_total": 5,
+      "gltf_primitives_with_uv": 5,
+      "embedded_images": 3,
+      "embedded_textures": 3,
+      "embedded_image_names": [
+        "coqueiro_casca_base.png",
+        "coqueiro_casca_orm.png",
+        "coqueiro_casca_normal.png"
+      ],
+      "pbr_textured_materials": {
+        "baseColorTexture": 1,
+        "metallicRoughnessTexture": 1,
+        "normalTexture": 1,
+        "emissive": 0
+      },
+      "bounds_m": {
+        "min": [
+          -1.805,
+          -2.511,
+          0.0
+        ],
+        "max": [
+          4.173,
+          3.036,
+          8.129
+        ],
+        "size": [
+          5.978,
+          5.547,
+          8.129
+        ],
+        "center": [
+          1.184,
+          0.262,
+          4.065
+        ]
+      },
+      "ground_offset_z": 0.0,
+      "validation_passed": true,
+      "validation_errors": []
+    },
+    {
+      "file": "edificio_orla_luxo.glb",
+      "bytes": 979568,
+      "mesh_objects": 2,
+      "vertices": 17532,
+      "triangles": 5844,
+      "materials": [
+        "AluminioEscuro",
+        "ConcretoAparente",
+        "FachadaMeireles",
+        "FolhagemJardim",
+        "JanelaAcesaNeutra",
+        "JanelaAcesaQuente",
+        "JanelaApagada",
+        "MadeiraBrise",
+        "VidroVaranda"
+      ],
+      "material_count": 9,
+      "uv_layers_max": 1,
+      "meshes_without_uv": 0,
+      "gltf_primitives_total": 11,
+      "gltf_primitives_with_uv": 11,
+      "embedded_images": 9,
+      "embedded_textures": 9,
+      "embedded_image_names": [
+        "fachada_meireles_base.png",
+        "fachada_meireles_orm.png",
+        "fachada_meireles_normal.png",
+        "concreto_aparente_base.png",
+        "concreto_aparente_orm.png",
+        "concreto_aparente_normal.png",
+        "madeira_brise_base.png",
+        "madeira_brise_orm.png",
+        "madeira_brise_normal.png"
+      ],
+      "pbr_textured_materials": {
+        "baseColorTexture": 3,
+        "metallicRoughnessTexture": 3,
+        "normalTexture": 3,
+        "emissive": 2
+      },
+      "bounds_m": {
+        "min": [
+          -8.2,
+          -7.6,
+          0.0
+        ],
+        "max": [
+          8.2,
+          7.75,
+          44.14
+        ],
+        "size": [
+          16.4,
+          15.35,
+          44.14
+        ],
+        "center": [
+          0.0,
+          0.075,
+          22.07
+        ]
+      },
+      "ground_offset_z": 0.0,
+      "validation_passed": true,
+      "validation_errors": []
+    },
+    {
+      "file": "edificio_orla_var2.glb",
+      "bytes": 826676,
+      "mesh_objects": 2,
+      "vertices": 13308,
+      "triangles": 4436,
+      "materials": [
+        "AluminioEscuro",
+        "ConcretoAparente",
+        "FachadaMeireles",
+        "FolhagemJardim",
+        "JanelaAcesaNeutra",
+        "JanelaAcesaQuente",
+        "JanelaApagada",
+        "MadeiraBrise",
+        "VidroVaranda"
+      ],
+      "material_count": 9,
+      "uv_layers_max": 1,
+      "meshes_without_uv": 0,
+      "gltf_primitives_total": 10,
+      "gltf_primitives_with_uv": 10,
+      "embedded_images": 9,
+      "embedded_textures": 9,
+      "embedded_image_names": [
+        "fachada_meireles_base.png",
+        "fachada_meireles_orm.png",
+        "fachada_meireles_normal.png",
+        "concreto_aparente_base.png",
+        "concreto_aparente_orm.png",
+        "concreto_aparente_normal.png",
+        "madeira_brise_base.png",
+        "madeira_brise_orm.png",
+        "madeira_brise_normal.png"
+      ],
+      "pbr_textured_materials": {
+        "baseColorTexture": 3,
+        "metallicRoughnessTexture": 3,
+        "normalTexture": 3,
+        "emissive": 2
+      },
+      "bounds_m": {
+        "min": [
+          -7.9,
+          -7.3,
+          0.0
+        ],
+        "max": [
+          7.9,
+          7.3,
+          37.96
+        ],
+        "size": [
+          15.8,
+          14.6,
+          37.96
+        ],
+        "center": [
+          0.0,
+          0.0,
+          18.98
+        ]
+      },
+      "ground_offset_z": 0.0,
+      "validation_passed": true,
+      "validation_errors": []
+    },
+    {
+      "file": "estatua_iracema.glb",
+      "bytes": 866792,
+      "mesh_objects": 1,
+      "vertices": 6108,
+      "triangles": 2036,
+      "materials": [
+        "HolofoteIracema",
+        "PatinaIracema",
+        "PedestalConcreto",
+        "PedestalGranito"
+      ],
+      "material_count": 4,
+      "uv_layers_max": 1,
+      "meshes_without_uv": 0,
+      "gltf_primitives_total": 4,
+      "gltf_primitives_with_uv": 4,
+      "embedded_images": 9,
+      "embedded_textures": 9,
+      "embedded_image_names": [
+        "patina_iracema_base.png",
+        "patina_iracema_orm.png",
+        "patina_iracema_normal.png",
+        "rocha_granito_base.png",
+        "rocha_granito_orm.png",
+        "rocha_granito_normal.png",
+        "concreto_aparente_base.png",
+        "concreto_aparente_orm.png",
+        "concreto_aparente_normal.png"
+      ],
+      "pbr_textured_materials": {
+        "baseColorTexture": 3,
+        "metallicRoughnessTexture": 3,
+        "normalTexture": 3,
+        "emissive": 1
+      },
+      "bounds_m": {
+        "min": [
+          -2.75,
+          -2.75,
+          0.0
+        ],
+        "max": [
+          2.75,
+          2.75,
+          6.112
+        ],
+        "size": [
+          5.5,
+          5.5,
+          6.112
+        ],
+        "center": [
+          0.0,
+          0.0,
+          3.056
+        ]
+      },
+      "ground_offset_z": 0.0,
+      "validation_passed": true,
+      "validation_errors": []
+    },
+    {
+      "file": "farol_mucuripe.glb",
+      "bytes": 279724,
+      "mesh_objects": 1,
+      "vertices": 4572,
+      "triangles": 1524,
+      "materials": [
+        "BaseTecnicaConcreto",
+        "FarolConcretoBranco",
+        "FresnelLuz",
+        "FrestaVentilacao",
+        "GaleriaMetal",
+        "LanternaVidro"
+      ],
+      "material_count": 6,
+      "uv_layers_max": 1,
+      "meshes_without_uv": 0,
+      "gltf_primitives_total": 6,
+      "gltf_primitives_with_uv": 6,
+      "embedded_images": 3,
+      "embedded_textures": 3,
+      "embedded_image_names": [
+        "concreto_aparente_orm.png",
+        "concreto_aparente_normal.png",
+        "concreto_aparente_base.png"
+      ],
+      "pbr_textured_materials": {
+        "baseColorTexture": 1,
+        "metallicRoughnessTexture": 2,
+        "normalTexture": 2,
+        "emissive": 1
+      },
+      "bounds_m": {
+        "min": [
+          -5.2,
+          -5.2,
+          0.0
+        ],
+        "max": [
+          5.2,
+          5.2,
+          71.1
+        ],
+        "size": [
+          10.4,
+          10.4,
+          71.1
+        ],
+        "center": [
+          0.0,
+          0.0,
+          35.55
+        ]
+      },
+      "ground_offset_z": 0.0,
+      "validation_passed": true,
+      "validation_errors": []
+    },
+    {
+      "file": "feirinha_pavilhao.glb",
+      "bytes": 704172,
+      "mesh_objects": 1,
+      "vertices": 10008,
+      "triangles": 3336,
+      "materials": [
+        "BoxLuzQuente",
+        "BoxMadeira",
+        "BoxPainel",
+        "MastroFeirinha",
+        "MembranaVela",
+        "PisoFeirinha"
+      ],
+      "material_count": 6,
+      "uv_layers_max": 1,
+      "meshes_without_uv": 0,
+      "gltf_primitives_total": 6,
+      "gltf_primitives_with_uv": 6,
+      "embedded_images": 9,
+      "embedded_textures": 9,
+      "embedded_image_names": [
+        "concreto_aparente_base.png",
+        "concreto_aparente_orm.png",
+        "concreto_aparente_normal.png",
+        "madeira_brise_base.png",
+        "madeira_brise_orm.png",
+        "madeira_brise_normal.png",
+        "fachada_meireles_base.png",
+        "fachada_meireles_orm.png",
+        "fachada_meireles_normal.png"
+      ],
+      "pbr_textured_materials": {
+        "baseColorTexture": 3,
+        "metallicRoughnessTexture": 3,
+        "normalTexture": 3,
+        "emissive": 1
+      },
+      "bounds_m": {
+        "min": [
+          -9.1,
+          -5.7,
+          0.0
+        ],
+        "max": [
+          9.1,
+          5.7,
+          7.354
+        ],
+        "size": [
+          18.2,
+          11.4,
+          7.354
+        ],
+        "center": [
+          0.0,
+          0.0,
+          3.677
+        ]
+      },
+      "ground_offset_z": 0.0,
+      "validation_passed": true,
+      "validation_errors": []
+    },
+    {
+      "file": "hotel_beira_mar.glb",
+      "bytes": 887812,
+      "mesh_objects": 2,
+      "vertices": 15000,
+      "triangles": 5000,
+      "materials": [
+        "AluminioEscuro",
+        "ConcretoAparente",
+        "FachadaMeireles",
+        "FolhagemJardim",
+        "JanelaAcesaNeutra",
+        "JanelaAcesaQuente",
+        "JanelaApagada",
+        "MadeiraBrise",
+        "PiscinaTurquesa",
+        "VidroVaranda"
+      ],
+      "material_count": 10,
+      "uv_layers_max": 1,
+      "meshes_without_uv": 0,
+      "gltf_primitives_total": 10,
+      "gltf_primitives_with_uv": 10,
+      "embedded_images": 9,
+      "embedded_textures": 9,
+      "embedded_image_names": [
+        "fachada_meireles_base.png",
+        "fachada_meireles_orm.png",
+        "fachada_meireles_normal.png",
+        "concreto_aparente_base.png",
+        "concreto_aparente_orm.png",
+        "concreto_aparente_normal.png",
+        "madeira_brise_base.png",
+        "madeira_brise_orm.png",
+        "madeira_brise_normal.png"
+      ],
+      "pbr_textured_materials": {
+        "baseColorTexture": 3,
+        "metallicRoughnessTexture": 3,
+        "normalTexture": 3,
+        "emissive": 3
+      },
+      "bounds_m": {
+        "min": [
+          -9.2,
+          -8.2,
+          0.0
+        ],
+        "max": [
+          9.2,
+          8.9,
+          33.85
+        ],
+        "size": [
+          18.4,
+          17.1,
+          33.85
+        ],
+        "center": [
+          0.0,
+          0.35,
+          16.925
+        ]
+      },
+      "ground_offset_z": 0.0,
+      "validation_passed": true,
+      "validation_errors": []
+    },
+    {
+      "file": "jangada_cearense.glb",
+      "bytes": 491484,
+      "mesh_objects": 2,
+      "vertices": 4530,
+      "triangles": 1510,
+      "materials": [
+        "CaboEstai",
+        "MadeiraPiuba",
+        "MadeiraTorno",
+        "PedraTauassu",
+        "SailCanvas"
+      ],
+      "material_count": 5,
+      "uv_layers_max": 1,
+      "meshes_without_uv": 0,
+      "gltf_primitives_total": 5,
+      "gltf_primitives_with_uv": 5,
+      "embedded_images": 6,
+      "embedded_textures": 6,
+      "embedded_image_names": [
+        "madeira_piuba_base.png",
+        "madeira_piuba_orm.png",
+        "madeira_piuba_normal.png",
+        "madeira_brise_base.png",
+        "madeira_brise_orm.png",
+        "madeira_brise_normal.png"
+      ],
+      "pbr_textured_materials": {
+        "baseColorTexture": 2,
+        "metallicRoughnessTexture": 2,
+        "normalTexture": 2,
+        "emissive": 0
+      },
+      "bounds_m": {
+        "min": [
+          -3.94,
+          -0.78,
+          0.0
+        ],
+        "max": [
+          3.25,
+          0.78,
+          6.255
+        ],
+        "size": [
+          7.19,
+          1.56,
+          6.255
+        ],
+        "center": [
+          -0.345,
+          0.0,
+          3.128
+        ]
+      },
+      "ground_offset_z": 0.0,
+      "validation_passed": true,
+      "validation_errors": []
+    },
+    {
+      "file": "mercado_peixes.glb",
+      "bytes": 816680,
+      "mesh_objects": 1,
+      "vertices": 13080,
+      "triangles": 4360,
+      "materials": [
+        "BoxNumeroPlaca",
+        "InoxBalcao",
+        "MercadoCeramica",
+        "MercadoCobertura",
+        "MercadoConcreto",
+        "MercadoEstrutura",
+        "MercadoForroMadeira",
+        "MercadoLuzBoxes"
+      ],
+      "material_count": 8,
+      "uv_layers_max": 1,
+      "meshes_without_uv": 0,
+      "gltf_primitives_total": 8,
+      "gltf_primitives_with_uv": 8,
+      "embedded_images": 9,
+      "embedded_textures": 9,
+      "embedded_image_names": [
+        "concreto_aparente_base.png",
+        "concreto_aparente_orm.png",
+        "concreto_aparente_normal.png",
+        "fachada_meireles_base.png",
+        "fachada_meireles_orm.png",
+        "fachada_meireles_normal.png",
+        "madeira_brise_base.png",
+        "madeira_brise_orm.png",
+        "madeira_brise_normal.png"
+      ],
+      "pbr_textured_materials": {
+        "baseColorTexture": 3,
+        "metallicRoughnessTexture": 3,
+        "normalTexture": 3,
+        "emissive": 2
+      },
+      "bounds_m": {
+        "min": [
+          -12.0,
+          -6.7,
+          0.0
+        ],
+        "max": [
+          12.0,
+          7.275,
+          6.697
+        ],
+        "size": [
+          24.0,
+          13.975,
+          6.697
+        ],
+        "center": [
+          0.0,
+          0.287,
+          3.349
+        ]
+      },
+      "ground_offset_z": 0.0,
+      "validation_passed": true,
+      "validation_errors": []
+    },
+    {
+      "file": "mobiliario_urbano.glb",
+      "bytes": 957276,
+      "mesh_objects": 5,
+      "vertices": 4638,
+      "triangles": 1546,
+      "materials": [
+        "AcademiaAmarelo",
+        "AcademiaTurquesa",
+        "GranitoEspigao",
+        "MobConcreto",
+        "MobLedOrla",
+        "MobMadeira",
+        "MobMetalEscuro",
+        "MucuripeEscultura",
+        "MucuripePatina"
+      ],
+      "material_count": 9,
+      "uv_layers_max": 1,
+      "meshes_without_uv": 0,
+      "gltf_primitives_total": 13,
+      "gltf_primitives_with_uv": 13,
+      "embedded_images": 12,
+      "embedded_textures": 12,
+      "embedded_image_names": [
+        "concreto_aparente_base.png",
+        "concreto_aparente_orm.png",
+        "concreto_aparente_normal.png",
+        "madeira_brise_base.png",
+        "madeira_brise_orm.png",
+        "madeira_brise_normal.png",
+        "rocha_granito_base.png",
+        "rocha_granito_orm.png",
+        "rocha_granito_normal.png",
+        "patina_iracema_base.png",
+        "patina_iracema_orm.png",
+        "patina_iracema_normal.png"
+      ],
+      "pbr_textured_materials": {
+        "baseColorTexture": 5,
+        "metallicRoughnessTexture": 5,
+        "normalTexture": 5,
+        "emissive": 1
+      },
+      "bounds_m": {
+        "min": [
+          -1.8,
+          -1.0,
+          -0.0
+        ],
+        "max": [
+          2.164,
+          1.0,
+          8.297
+        ],
+        "size": [
+          3.964,
+          2.0,
+          8.297
+        ],
+        "center": [
+          0.182,
+          0.0,
+          4.148
+        ]
+      },
+      "ground_offset_z": -0.0,
+      "validation_passed": true,
+      "validation_errors": []
+    },
+    {
+      "file": "quiosque_orla.glb",
+      "bytes": 573560,
+      "mesh_objects": 1,
+      "vertices": 8928,
+      "triangles": 2976,
+      "materials": [
+        "BalcaoLuzQuente",
+        "CanteiroQuiosque",
+        "ConcretoQuiosque",
+        "GuardaSolBege",
+        "LixeiraSeletiva",
+        "MadeiraQuiosque",
+        "MetalQuiosque",
+        "PlacaCardapio"
+      ],
+      "material_count": 8,
+      "uv_layers_max": 1,
+      "meshes_without_uv": 0,
+      "gltf_primitives_total": 8,
+      "gltf_primitives_with_uv": 8,
+      "embedded_images": 6,
+      "embedded_textures": 6,
+      "embedded_image_names": [
+        "concreto_aparente_base.png",
+        "concreto_aparente_orm.png",
+        "concreto_aparente_normal.png",
+        "madeira_brise_base.png",
+        "madeira_brise_orm.png",
+        "madeira_brise_normal.png"
+      ],
+      "pbr_textured_materials": {
+        "baseColorTexture": 2,
+        "metallicRoughnessTexture": 2,
+        "normalTexture": 2,
+        "emissive": 2
+      },
+      "bounds_m": {
+        "min": [
+          -3.6,
+          -2.9,
+          0.0
+        ],
+        "max": [
+          3.6,
+          3.3,
+          3.08
+        ],
+        "size": [
+          7.2,
+          6.2,
+          3.08
+        ],
+        "center": [
+          0.0,
+          0.2,
+          1.54
+        ]
+      },
+      "ground_offset_z": 0.0,
+      "validation_passed": true,
+      "validation_errors": []
+    },
+    {
+      "file": "veiculo_urbano.glb",
+      "bytes": 680884,
+      "mesh_objects": 22,
+      "vertices": 17808,
+      "triangles": 5936,
+      "materials": [
+        "AlloyRim",
+        "CabinGlass",
+        "CarPaint",
+        "Headlight",
+        "Taillight",
+        "TireRubber",
+        "TrimDark"
+      ],
+      "material_count": 7,
+      "uv_layers_max": 1,
+      "meshes_without_uv": 0,
+      "gltf_primitives_total": 48,
+      "gltf_primitives_with_uv": 48,
+      "embedded_images": 0,
+      "embedded_textures": 0,
+      "embedded_image_names": [],
+      "pbr_textured_materials": {
+        "baseColorTexture": 0,
+        "metallicRoughnessTexture": 0,
+        "normalTexture": 0,
+        "emissive": 2
+      },
+      "bounds_m": {
+        "min": [
+          -2.35,
+          -0.988,
+          0.0
+        ],
+        "max": [
+          2.37,
+          0.988,
+          1.78
+        ],
+        "size": [
+          4.72,
+          1.975,
+          1.78
+        ],
+        "center": [
+          0.01,
+          0.0,
+          0.89
+        ]
+      },
+      "ground_offset_z": 0.0,
+      "validation_passed": true,
+      "validation_errors": []
+    }
+  ]
+}
