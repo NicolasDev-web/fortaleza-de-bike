@@ -10,22 +10,32 @@ export function llToMeters(ll) {
   return [(ll[1] - LNG0) * KX, -(ll[0] - LAT0) * KZ];
 }
 
-function dedupeNearby(ptsMeters, minGap = 14) {
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function buildCleanMonotonicChain(rawLatLng, minGapMeters = 14) {
   const out = [];
-  for (const p of ptsMeters) {
+  for (const pt of rawLatLng) {
     if (!out.length) {
-      out.push(p);
+      out.push(pt);
       continue;
     }
     const prev = out[out.length - 1];
-    if (Math.hypot(p[0] - prev[0], p[1] - prev[1]) >= minGap) {
-      out.push(p);
+    // Elimina regressões longitudinais espúrias (ex.: zigue-zague de 20m na junção seg[29]->seg[35] em Des. Moreira)
+    if (pt[1] < prev[1] + 0.00003) continue;
+    if (mpx(prev, pt) >= minGapMeters) {
+      out.push(pt);
     }
   }
   return out;
 }
 
-function findNearestBairro(x, z, bairrosMeters) {
+function findNearestBairro(x, z, s, bairrosMeters) {
+  // No Aterrinho da Praia de Iracema (oeste da Av. Rui Barbosa / primeiros 280m), preserva o topônimo histórico real
+  if (s < 280) return 'Praia de Iracema';
+
   for (const b of bairrosMeters) {
     if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
     let ins = false;
@@ -44,57 +54,58 @@ function findNearestBairro(x, z, bairrosMeters) {
 }
 
 function getSectorProfile(s) {
-  // Perfil morfológico não-uniforme fiel à geografia real dos 4 trechos da Beira-Mar
+  // Largura pavimentada do calçadão da Nova Beira-Mar (SEINF):
+  // ~13.2m no Aterrinho, ~14.4m no Meireles, alargando suavemente para ~21.6m na esplanada da Nova Feirinha
+  const feirinhaBulge =
+    smoothstep(1470, 1535, s) * (1 - smoothstep(1665, 1725, s)) * 7.2;
+
   if (s < 320) {
+    const t = smoothstep(180, 320, s);
     return {
-      sector: 'aterrinho-rui-barbosa',
-      beachWidth: 38,
-      promenadeWidth: 5.0,
+      sector: 'aterrinho-iracema',
+      beachWidth: 50 + t * 12,
+      promenadeWidth: 13.2 + t * 1.2,
       riprap: false,
       infra: 'v',
-      viaName: 'Av. Beira-Mar · Aterrinho / Rui Barbosa',
+      viaName: 'Av. Beira-Mar · Aterrinho & Espigão Rui Barbosa',
     };
   }
-  if (s < 1460) {
-    // Engorda da Nova Beira-Mar entre os espigões da Rui Barbosa e Des. Moreira
-    const t = Math.sin(((s - 320) / 1140) * Math.PI);
+  if (s < 1380) {
+    // Engorda oficial da Nova Beira-Mar (~70-80m de areia seca entre os espigões da Rui Barbosa e Des. Moreira)
+    const arch = Math.sin(((s - 320) / 1060) * Math.PI);
+    const isCrossing = s >= 1120 && s <= 1230;
     return {
       sector: 'nova-beira-mar-meireles',
-      beachWidth: 46 + t * 14,
-      promenadeWidth: 5.4,
+      beachWidth: 62 + arch * 16,
+      promenadeWidth: 14.4,
       riprap: false,
-      infra: s >= 1210 && s <= 1360 ? 'f' : 'v',
-      viaName: s >= 1210 && s <= 1360 ? 'Av. Beira-Mar · Ciclofaixa Meireles' : 'Av. Beira-Mar · Meireles',
+      infra: isCrossing ? 'f' : 'v',
+      viaName: isCrossing
+        ? 'Av. Beira-Mar · Travessia Elevada Meireles'
+        : 'Av. Beira-Mar · Aterro do Meireles',
     };
   }
-  if (s < 1920) {
+  if (s < 1695) {
+    const postPierDrop = smoothstep(1460, 1545, s);
     return {
       sector: 'nautico-feirinha',
-      beachWidth: 40,
-      promenadeWidth: 5.8,
+      beachWidth: 60 - postPierDrop * 16,
+      promenadeWidth: 14.4 + feirinhaBulge,
       riprap: false,
       infra: 'v',
-      viaName: 'Av. Beira-Mar · Náutico / Feirinha',
+      viaName: s < 1515
+        ? 'Av. Beira-Mar · Espigão do Náutico (Des. Moreira)'
+        : 'Av. Beira-Mar · Nova Feirinha da Beira-Mar',
     };
   }
-  if (s < 2640) {
-    // Estreitamento real na Volta da Jurema com enrocamento de pedras e transição próxima ao Riacho Maceió
-    return {
-      sector: 'volta-jurema-maceio',
-      beachWidth: 14,
-      promenadeWidth: 4.5,
-      riprap: true,
-      infra: s >= 2320 && s <= 2490 ? 'none' : 'v',
-      viaName: s >= 2320 && s <= 2490 ? 'Av. Beira-Mar · Travessia Riacho Maceió' : 'Av. Beira-Mar · Volta da Jurema',
-    };
-  }
+  const eastNarrow = smoothstep(1695, 1835, s);
   return {
-    sector: 'enseada-mucuripe',
-    beachWidth: 26,
-    promenadeWidth: 4.8,
-    riprap: false,
+    sector: 'landscape-jardim-japones',
+    beachWidth: 44 - eastNarrow * 11,
+    promenadeWidth: 14.6 + feirinhaBulge,
+    riprap: s >= 1745,
     infra: 'v',
-    viaName: 'Av. Beira-Mar · Enseada do Mucuripe',
+    viaName: 'Av. Beira-Mar · Landscape & Jardim Japonês',
   };
 }
 
@@ -156,26 +167,36 @@ export function buildBeiraMarCircuit(data) {
   });
   const estMeters = est.map((e) => llToMeters(e.ll));
 
-  // Cadeia geográfica real contínua:
-  // 29 (Aterrinho/Rui Barbosa -> Des. Moreira) -> 35 -> 38 -> 26 (Mucuripe / Mercado dos Peixes)
-  const orderedIds = [29, 35, 38, 26];
+  // Recorte georreferenciado oficial encurtado (~1,83 km):
+  // Aterrinho / Rui Barbosa (seg 29) -> Espigão do Náutico / Nova Feirinha (seg 35, 37) -> Jardim Japonês (início seg 38)
+  const orderedIds = [29, 35, 37];
   const rawLatLng = [];
   for (const id of orderedIds) {
     const seg = segs[id];
     if (!seg || !seg.ll?.length) continue;
-    // Garante sentido oeste -> leste (longitude crescente de -38.506 para -38.478)
     const pts = seg.ll[0][1] > seg.ll[seg.ll.length - 1][1] ? seg.ll.slice().reverse() : seg.ll.slice();
     rawLatLng.push(...pts);
   }
 
-  const rawMeters = dedupeNearby(rawLatLng.map(llToMeters), 16);
+  // Estende ~55m após o Jardim Japonês (-3.72540, -38.49090) sobre o vetor real do seg[38] para chegada monumental
+  const seg38 = segs[38];
+  if (seg38?.ll?.length >= 2) {
+    const pts38 = seg38.ll[0][1] > seg38.ll[seg38.ll.length - 1][1] ? seg38.ll.slice().reverse() : seg38.ll.slice();
+    const a = pts38[0]; // (-3.72548, -38.49151)
+    const b = pts38[1]; // (-3.72488, -38.49056)
+    rawLatLng.push([a[0] + (b[0] - a[0]) * 0.56, a[1] + (b[1] - a[1]) * 0.56]);
+    rawLatLng.push([a[0] + (b[0] - a[0]) * 0.84, a[1] + (b[1] - a[1]) * 0.84]);
+  }
+
+  const cleanLatLng = buildCleanMonotonicChain(rawLatLng, 14);
+  const rawMeters = cleanLatLng.map(llToMeters);
   const origin = rawMeters[0];
   const localPts = rawMeters.map(([x, z]) => new THREE.Vector3(x - origin[0], 0, z - origin[1]));
   const curve = new THREE.CatmullRomCurve3(localPts, false, 'centripetal', 0.45);
   const rawLength = curve.getLength();
 
-  const step = 4;
-  const count = Math.max(240, Math.floor(rawLength / step));
+  const step = 3.5;
+  const count = Math.max(200, Math.floor(rawLength / step));
   const samples = [];
   const up = new THREE.Vector3(0, 1, 0);
 
@@ -187,7 +208,7 @@ export function buildBeiraMarCircuit(data) {
     const right = new THREE.Vector3().crossVectors(tangent, up).normalize();
     const wx = pos.x + origin[0];
     const wz = pos.z + origin[1];
-    const bairro = findNearestBairro(wx, wz, bairrosMeters);
+    const bairro = findNearestBairro(wx, wz, s, bairrosMeters);
     const prof = getSectorProfile(s);
     samples.push({
       s,
@@ -212,7 +233,7 @@ export function buildBeiraMarCircuit(data) {
     const lz = ez - origin[1];
     let bestIdx = -1;
     let bestD = 1e9;
-    for (let i = 0; i < samples.length; i += 3) {
+    for (let i = 0; i < samples.length; i += 2) {
       const p = samples[i].pos;
       const d = Math.hypot(lx - p.x, lz - p.z);
       if (d < bestD) {
@@ -220,9 +241,10 @@ export function buildBeiraMarCircuit(data) {
         bestIdx = i;
       }
     }
-    if (bestIdx >= 0 && bestD < 85 && stations.every((st) => Math.abs(st.s - samples[bestIdx].s) > 150)) {
+    if (bestIdx >= 0 && bestD < 90 && stations.every((st) => Math.abs(st.s - samples[bestIdx].s) > 130)) {
       const sm = samples[bestIdx];
-      const side = (lx - sm.pos.x) * sm.right.x + (lz - sm.pos.z) * sm.right.z >= 0 ? 1 : -1;
+      // Na Nova Beira-Mar, as estações costeiras do Bicicletar ficam integradas ao calçadão junto à ciclovia (-1) ou calçada sul (+1)
+      const side = (lx - sm.pos.x) * sm.right.x + (lz - sm.pos.z) * sm.right.z >= 1.5 ? 1 : -1;
       stations.push({
         nome: est[ei].nome,
         s: sm.s,
@@ -283,41 +305,57 @@ export function buildBeiraMarCircuit(data) {
 
   const tempCircuit = { origin, length: rawLength, samples, sampleAtS };
 
-  // Coordenadas geográficas reais projetadas na spline
+  // Coordenadas geográficas reais verificadas projetadas no sistema métrico local
   const geoRefs = {
     ponteIngleses: projectCoordOnCircuit(tempCircuit, -3.71848, -38.51696),
     iracemaGuardia: projectCoordOnCircuit(tempCircuit, -3.72304, -38.50639),
     espigaoRuiBarbosa: projectCoordOnCircuit(tempCircuit, -3.7232, -38.50617),
+    hotelMareiro: projectCoordOnCircuit(tempCircuit, -3.72504, -38.49929),
+    clubeNautico: projectCoordOnCircuit(tempCircuit, -3.7261, -38.4946),
     espigaoDesMoreira: projectCoordOnCircuit(tempCircuit, -3.72573, -38.49415),
+    searaHotel: projectCoordOnCircuit(tempCircuit, -3.7261, -38.4931),
     feirinha: projectCoordOnCircuit(tempCircuit, -3.72585, -38.4932),
+    landscapeBeiraMar: projectCoordOnCircuit(tempCircuit, -3.7266, -38.4912),
+    jardimJapones: projectCoordOnCircuit(tempCircuit, -3.7254, -38.4909),
     iracemaMucuripe: projectCoordOnCircuit(tempCircuit, -3.7214, -38.4842),
     mercadoPeixes: projectCoordOnCircuit(tempCircuit, -3.7216, -38.47984),
     novoFarolMucuripe: projectCoordOnCircuit(tempCircuit, -3.72612, -38.472),
   };
 
+  // Ruas transversais reais do Meireles que desembocam na Av. Beira-Mar
+  const crossStreets = [
+    { name: 'Av. Rui Barbosa', s: Math.max(58, geoRefs.espigaoRuiBarbosa.s + 18), width: 11.0 },
+    { name: 'Rua João Cordeiro', s: projectCoordOnCircuit(tempCircuit, -3.72356, -38.50332).s, width: 9.5 },
+    { name: 'Rua Ildefonso Albano', s: projectCoordOnCircuit(tempCircuit, -3.72456, -38.4998).s, width: 9.0 },
+    { name: 'Rua Osvaldo Cruz', s: projectCoordOnCircuit(tempCircuit, -3.72558, -38.49706).s, width: 10.0 },
+    { name: 'Av. Desembargador Moreira', s: geoRefs.espigaoDesMoreira.s, width: 14.0 },
+    { name: 'Rua Júlio Ibiapina', s: projectCoordOnCircuit(tempCircuit, -3.72552, -38.49165).s, width: 9.5 },
+  ];
+
   const milestones = [
-    { s: Math.max(45, geoRefs.iracemaGuardia.s + 20), label: 'Aterrinho · Iracema Guardiã & Espigão Rui Barbosa' },
-    { s: 720, label: 'Nova Beira-Mar · Quiosques e Aterro do Meireles' },
-    { s: geoRefs.espigaoDesMoreira.s, label: 'Espigão da Des. Moreira · Píer Náutico' },
-    { s: geoRefs.feirinha.s, label: 'Nova Feirinha da Beira-Mar' },
-    { s: 2050, label: 'Volta da Jurema · Jardim Japonês' },
-    { s: geoRefs.iracemaMucuripe.s, label: 'Riacho Maceió · Estátua de Iracema do Mucuripe' },
-    { s: Math.min(rawLength - 80, geoRefs.mercadoPeixes.s), label: 'Enseada do Mucuripe · Mercado dos Peixes' },
+    { s: 52, label: 'Aterrinho · Iracema Guardiã & Espigão Rui Barbosa' },
+    { s: 520, label: 'Nova Beira-Mar · Engorda da Praia & Quiosques' },
+    { s: Math.round(geoRefs.hotelMareiro.s), label: 'Meireles · Skyline Atlântico & Quadras de Areia' },
+    { s: Math.round(geoRefs.espigaoDesMoreira.s), label: 'Espigão da Des. Moreira · Clube Náutico' },
+    { s: Math.round(geoRefs.feirinha.s), label: 'Nova Feirinha da Beira-Mar' },
+    { s: Math.min(rawLength - 45, Math.round(geoRefs.jardimJapones.s)), label: 'Landscape & Jardim Japonês Jusaku Fujita' },
   ].sort((a, b) => a.s - b.s);
 
   return {
     id: 'beira-mar',
     title: 'Grande Prêmio Orla Beira-Mar',
-    subtitle: 'Aterrinho (Rui Barbosa) → Meireles → Mercado dos Peixes (Mucuripe)',
+    subtitle: 'Aterrinho (Praia de Iracema) → Meireles → Nova Feirinha & Jardim Japonês',
+    finishLabel: 'Jardim Japonês & Landscape (Meireles)',
     theme: 'coastal',
-    badge: 'Traçado georreferenciado oficial · Blender PBR',
-    desc: 'Reconstrução geográfica fiel da Nova Beira-Mar: Espigão da Rui Barbosa, Iracema Guardiã, quiosques padronizados, Espigão do Náutico, Nova Feirinha, Volta da Jurema, Iracema do Mucuripe e Mercado dos Peixes com o Novo Farol ao fundo.',
+    badge: 'Vitrine Oficial Georreferenciada · 1,8 km',
+    desc: 'Percurso curto e intenso pelos maiores cartões-postais da orla de Fortaleza: Estátua de Iracema Guardiã, Espigão da Rui Barbosa, engorda e quiosques da Nova Beira-Mar, skyline do Meireles, Espigão do Náutico, Nova Feirinha e chegada no Jardim Japonês com o Farol do Mucuripe ao fundo.',
     origin,
     length: rawLength,
     samples,
     stations,
     gaps,
     geoRefs,
+    crossStreets,
     milestones,
     infraPct,
     bounds: { minX, maxX, minZ, maxZ },

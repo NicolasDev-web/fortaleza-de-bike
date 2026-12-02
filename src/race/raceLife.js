@@ -3,8 +3,8 @@ import { CLUBS } from '../config/clubs.js';
 import { cloneModelWithTint, extractSubModel } from './modelLoader.js';
 import { ROAD_HALF_WIDTH } from './racePhysics.js';
 
-const CAR_COLORS = ['#d8dde3', '#c8232c', '#1c5eb8', '#252b31', '#f0f3f5', '#157d62', '#cf7722'];
-const SHIRT_PALETTE = ['#e8ecee', '#2c689c', '#d87638', '#3c8c68', '#c84b58', '#d4ad38', '#525b63'];
+const CAR_COLORS = ['#eef2f5', '#c8232c', '#1c5eb8', '#2b323a', '#d8dde3', '#157d62', '#d47c24'];
+const SHIRT_PALETTE = ['#f5f7f8', '#2972ad', '#e67a35', '#27966e', '#d64958', '#e6b832', '#4a5560'];
 const SKIN_PALETTE = ['#7c4c30', '#a66d48', '#c98e64', '#dfb18d'];
 
 function makeFlagTexture(club) {
@@ -42,10 +42,10 @@ function makeFlagTexture(club) {
 }
 
 /**
- * Vida urbana realista da Orla Beira-Mar:
- * - Frota variada (Sedan, Hatch, SUV, Moto) com rodas girando sincronizadas ao deslocamento
- * - Pedestres, corredores na pista de cooper, frequentadores de quiosques e torcedores dessincronizados
- * - Fragatas (Fregata magnificens) planando alto e garças/gaivotas costeiras nos espigões
+ * Vida urbana costeira autêntica da Nova Beira-Mar (~1,83 km):
+ * - Frota nas duas faixas motorizadas do LADO SUL (+0.10m e +3.35m, longe da ciclovia costeira)
+ * - Corredores na pista de cooper, frequentadores do calçadão/Feirinha, jogadores nas quadras de areia e torcedores
+ * - Fragatas planando alto e garças/gaivotas costeiras junto aos espigões
  */
 export function createRaceLife({ group, circuit, models, track }) {
   const lifeGroup = new THREE.Group();
@@ -53,7 +53,7 @@ export function createRaceLife({ group, circuit, models, track }) {
 
   const L = circuit.length;
 
-  // 1) Trânsito Brasileiro Variado (Sedan, Hatch, SUV, Moto) com rodas girando em sincronia real
+  // 1) Trânsito nas duas faixas motorizadas da Av. Beira-Mar (lado sul: +0.10m e +3.35m)
   const vehicleKeys = ['Vehicle_Sedan', 'Vehicle_Hatch', 'Vehicle_SUV', 'Vehicle_Moto'];
   const vehicleTemplates = vehicleKeys
     .map((name) => ({ name, tpl: extractSubModel(models?.carro, name) }))
@@ -61,14 +61,15 @@ export function createRaceLife({ group, circuit, models, track }) {
 
   const cars = [];
   if (vehicleTemplates.length) {
-    const totalVehicles = 14;
+    const totalVehicles = 10;
     for (let i = 0; i < totalVehicles; i++) {
       const pick = vehicleTemplates[i % vehicleTemplates.length];
-      const oncoming = i % 2 === 0;
-      const lane = oncoming ? -3.7 : -1.25;
+      const oncoming = i % 2 === 1;
+      // Faixa +0.10m segue oeste->leste; faixa +3.35m segue leste->oeste (via paisagística)
+      const lane = oncoming ? 3.35 : 0.12;
       const isMoto = pick.name === 'Vehicle_Moto';
-      const speed = (oncoming ? -1 : 1) * (isMoto ? 12.8 : 9.4 + (i % 4) * 1.15);
-      const s = (i / totalVehicles) * (L - 120) + 55;
+      const speed = (oncoming ? -1 : 1) * (isMoto ? 12.2 : 8.8 + (i % 4) * 1.05);
+      const s = (i / totalVehicles) * (L - 150) + 95;
 
       const mesh = cloneModelWithTint(pick.tpl, CAR_COLORS[i % CAR_COLORS.length], 'CarBody');
       const wheels = [];
@@ -91,7 +92,7 @@ export function createRaceLife({ group, circuit, models, track }) {
     }
   }
 
-  // 2) Pessoas Diversas e Dessincronizadas no Calçadão / Cooper / Quiosques
+  // 2) Corredores (pista de cooper), pedestres (calçadão/Feirinha), atletas de praia e torcedores
   const people = [];
   const headGeo = track(new THREE.SphereGeometry(0.135, 8, 6));
   const torsoGeo = track(new THREE.CylinderGeometry(0.15, 0.12, 0.56, 8));
@@ -102,43 +103,53 @@ export function createRaceLife({ group, circuit, models, track }) {
 
   const skinMats = SKIN_PALETTE.map((c) => track(new THREE.MeshStandardMaterial({ color: c, roughness: 0.74 })));
   const shortsMat = track(new THREE.MeshStandardMaterial({ color: '#1b2026', roughness: 0.85 }));
-  const jeansMat = track(new THREE.MeshStandardMaterial({ color: '#283c54', roughness: 0.88 }));
-  const shirtMats = SHIRT_PALETTE.map((c) => track(new THREE.MeshStandardMaterial({ color: c, roughness: 0.78 })));
+  const jeansMat = track(new THREE.MeshStandardMaterial({ color: '#2b4766', roughness: 0.88 }));
+  const shirtMats = SHIRT_PALETTE.map((c) => track(new THREE.MeshStandardMaterial({ color: c, roughness: 0.76 })));
   const clubShirtMats = CLUBS.map((c) => track(new THREE.MeshStandardMaterial({ color: c.primary, roughness: 0.72 })));
   const poleMat = track(new THREE.MeshStandardMaterial({ color: '#cfd5d8', metalness: 0.5, roughness: 0.4 }));
-  const flagMats = CLUBS.map((c) => track(new THREE.MeshStandardMaterial({ map: makeFlagTexture(c), side: THREE.DoubleSide, roughness: 0.55 })));
+  const flagMats = CLUBS.map((c) =>
+    track(new THREE.MeshStandardMaterial({ map: makeFlagTexture(c), side: THREE.DoubleSide, roughness: 0.55 }))
+  );
 
-  const fanSpots = [65, 95, 130, 1480, 1690, 3100, 3145, 3175];
-  for (let i = 0; i < 42; i++) {
+  const fanSpots = [52, 74, 110, 1475, 1595, L - 58, L - 34, L - 18];
+  const beachCourtSpots = [427, 433, 647, 653, 867, 873, 1077, 1083];
+
+  for (let i = 0; i < 36; i++) {
     let role = 'walker';
     let s;
     if (i < fanSpots.length) {
       role = 'fan';
       s = fanSpots[i];
-    } else if (i % 3 === 0) {
+    } else if (i < fanSpots.length + beachCourtSpots.length) {
+      role = 'beach';
+      s = beachCourtSpots[i - fanSpots.length];
+    } else if (i % 2 === 0) {
       role = 'jogger';
-      s = 80 + ((i * 151) % Math.max(400, L - 160));
+      s = 65 + ((i * 97) % Math.max(300, L - 140));
     } else {
       role = 'walker';
-      s = 90 + ((i * 179) % Math.max(400, L - 180));
+      s = 75 + ((i * 113) % Math.max(300, L - 150));
     }
 
     const clubIdx = i % 3;
     const sm = circuit.sampleAtS(s);
-    // Jogger usa a pista de cooper no calçadão; walker anda no intertravado; fan fica perto da pista
+    // Pista de cooper fica a ~-7.6m (logo ao lado da ciclovia costeira!); passeio intertravado a ~-10.5..-13m
     const sideOff =
       role === 'fan'
         ? i % 2 === 0
-          ? -6.6
-          : 6.4
-        : role === 'jogger'
-          ? -(ROAD_HALF_WIDTH + sm.promenadeWidth - 0.75)
-          : -(ROAD_HALF_WIDTH + 1.8 + (i % 3) * 0.6);
+          ? -(ROAD_HALF_WIDTH + 1.35)
+          : ROAD_HALF_WIDTH + 1.25
+        : role === 'beach'
+          ? -(ROAD_HALF_WIDTH + sm.promenadeWidth + 14.2 + (i % 2) * 2.8)
+          : role === 'jogger'
+            ? -(ROAD_HALF_WIDTH + 2.35)
+            : -(ROAD_HALF_WIDTH + 5.2 + (i % 3) * 1.4);
 
     const p = new THREE.Group();
     const heightScale = 0.92 + ((i * 13) % 7) * 0.028;
     p.scale.setScalar(heightScale);
-    p.position.set(sm.pos.x + sm.right.x * sideOff, 0.08, sm.pos.z + sm.right.z * sideOff);
+    const yBase = role === 'beach' ? 0.03 : 0.09;
+    p.position.set(sm.pos.x + sm.right.x * sideOff, yBase, sm.pos.z + sm.right.z * sideOff);
 
     const legMat = role === 'walker' && i % 2 === 0 ? jeansMat : shortsMat;
     const bodyMat = role === 'fan' ? clubShirtMats[clubIdx] : shirtMats[i % shirtMats.length];
@@ -180,17 +191,16 @@ export function createRaceLife({ group, circuit, models, track }) {
       flag,
       role,
       s,
+      yBase,
       dir: i % 2 === 0 ? 1 : -1,
       sideOff,
-      speed: role === 'fan' ? 0 : role === 'jogger' ? 2.8 + (i % 4) * 0.35 : 1.15 + (i % 3) * 0.2,
+      speed: role === 'fan' || role === 'beach' ? 0 : role === 'jogger' ? 2.9 + (i % 4) * 0.35 : 1.15 + (i % 3) * 0.2,
       strideFreq: role === 'jogger' ? 7.6 + (i % 5) * 0.7 : 4.2 + (i % 4) * 0.45,
       phase: i * 1.73,
     });
   }
 
-  // 3) Aves Costeiras Autênticas de Fortaleza:
-  //    - Fragatas (tesourões escuros de grande envergadura planando alto sobre a enseada)
-  //    - Garças/gaivotas brancas próximas aos espigões e jangadas
+  // 3) Fragatas e garças/gaivotas costeiras sobre os espigões e enseada
   const birds = [];
   const frigateWingGeo = track(new THREE.BoxGeometry(0.95, 0.03, 0.22));
   frigateWingGeo.translate(0.47, 0, 0);
@@ -198,10 +208,10 @@ export function createRaceLife({ group, circuit, models, track }) {
 
   const gullWingGeo = track(new THREE.BoxGeometry(0.48, 0.03, 0.16));
   gullWingGeo.translate(0.24, 0, 0);
-  const gullMat = track(new THREE.MeshStandardMaterial({ color: '#eef3f6', roughness: 0.6 }));
+  const gullMat = track(new THREE.MeshStandardMaterial({ color: '#f5f8fa', roughness: 0.55 }));
 
-  for (let i = 0; i < 22; i++) {
-    const isFrigate = i < 10;
+  for (let i = 0; i < 18; i++) {
+    const isFrigate = i < 8;
     const bird = new THREE.Group();
     const wGeo = isFrigate ? frigateWingGeo : gullWingGeo;
     const bMat = isFrigate ? frigateMat : gullMat;
@@ -211,17 +221,17 @@ export function createRaceLife({ group, circuit, models, track }) {
     bird.add(wL, wR);
     lifeGroup.add(bird);
 
-    const anchorS = 140 + ((i * 145) % Math.max(400, L - 220));
+    const anchorS = 80 + ((i * 105) % Math.max(300, L - 140));
     const sm = circuit.sampleAtS(anchorS);
     birds.push({
       group: bird,
       wL,
       wR,
       isFrigate,
-      cx: sm.pos.x - sm.right.x * (isFrigate ? 38 + (i % 4) * 14 : 22 + (i % 4) * 8),
-      cz: sm.pos.z - sm.right.z * (isFrigate ? 38 + (i % 4) * 14 : 22 + (i % 4) * 8),
-      cy: isFrigate ? 22 + (i % 4) * 4.5 : 8.5 + (i % 3) * 2.5,
-      radius: isFrigate ? 24 + (i % 4) * 7 : 10 + (i % 4) * 4,
+      cx: sm.pos.x - sm.right.x * (isFrigate ? 65 + (i % 4) * 18 : 38 + (i % 4) * 14),
+      cz: sm.pos.z - sm.right.z * (isFrigate ? 65 + (i % 4) * 18 : 38 + (i % 4) * 14),
+      cy: isFrigate ? 25 + (i % 4) * 4.5 : 9.5 + (i % 3) * 2.5,
+      radius: isFrigate ? 26 + (i % 4) * 7 : 12 + (i % 4) * 4,
       speed: isFrigate ? 0.28 + (i % 3) * 0.06 : 0.45 + (i % 3) * 0.12,
       phase: i * 1.41,
     });
@@ -233,32 +243,29 @@ export function createRaceLife({ group, circuit, models, track }) {
   function update(dt, playerS) {
     clock += dt;
 
-    // Trânsito com rotação física exata das rodas
     for (const c of cars) {
       const ds = c.speed * dt;
       c.s += ds;
-      if (c.s > L - 40) c.s = 50;
-      if (c.s < 40) c.s = L - 50;
+      if (c.s > L - 35) c.s = 55;
+      if (c.s < 50) c.s = L - 40;
 
       const sm = circuit.sampleAtS(c.s);
-      c.mesh.position.set(sm.pos.x + sm.right.x * c.lane, 0.01, sm.pos.z + sm.right.z * c.lane);
+      c.mesh.position.set(sm.pos.x + sm.right.x * c.lane, 0.02, sm.pos.z + sm.right.z * c.lane);
       c.mesh.rotation.y = Math.atan2(-sm.tangent.z, sm.tangent.x) + (c.oncoming ? Math.PI : 0);
 
-      // Roda gira no eixo local Z (frente do veículo em +X): rotação negativa = rolagem para frente
       const wheelDelta = -Math.abs(ds) / c.wheelRadius;
       for (const w of c.wheels) {
         w.rotation.z += wheelDelta;
       }
     }
 
-    // Pedestres, corredores e torcedores dessincronizados
     for (const p of people) {
-      if (p.role !== 'fan') {
+      if (p.role === 'jogger' || p.role === 'walker') {
         p.s += p.dir * p.speed * dt;
-        if (p.s > L - 45) p.s = 60;
-        if (p.s < 55) p.s = L - 50;
+        if (p.s > L - 40) p.s = 55;
+        if (p.s < 50) p.s = L - 45;
         const sm = circuit.sampleAtS(p.s);
-        p.group.position.set(sm.pos.x + sm.right.x * p.sideOff, 0.08, sm.pos.z + sm.right.z * p.sideOff);
+        p.group.position.set(sm.pos.x + sm.right.x * p.sideOff, p.yBase, sm.pos.z + sm.right.z * p.sideOff);
         p.group.rotation.y = Math.atan2(sm.tangent.x, sm.tangent.z) + (p.dir < 0 ? Math.PI : 0);
 
         const amp = p.role === 'jogger' ? 0.65 : 0.34;
@@ -268,17 +275,16 @@ export function createRaceLife({ group, circuit, models, track }) {
         p.armPivot.rotation.x = -sw * 0.75;
       } else {
         const dist = Math.abs(p.s - playerS);
-        const excitement = dist < 55 ? 1.0 : 0.32;
-        const wave = Math.sin(clock * (6.2 + (p.phase % 2.1)) + p.phase);
-        p.armPivot.rotation.z = -0.35 + wave * 0.42 * excitement;
-        p.group.position.y = 0.08 + Math.max(0, wave) * 0.12 * excitement;
+        const excitement = p.role === 'beach' ? 0.85 : dist < 55 ? 1.0 : 0.35;
+        const wave = Math.sin(clock * (5.8 + (p.phase % 2.1)) + p.phase);
+        p.armPivot.rotation.z = -0.35 + wave * 0.48 * excitement;
+        p.group.position.y = p.yBase + Math.max(0, wave) * 0.14 * excitement;
         if (p.flag) {
           p.flag.rotation.y = Math.sin(clock * 8.5 + p.phase) * 0.25;
         }
       }
     }
 
-    // Fragatas planando alto & garças/gaivotas batendo asas perto dos espigões
     for (const b of birds) {
       const ang = clock * b.speed + b.phase;
       b.group.position.set(
@@ -288,7 +294,6 @@ export function createRaceLife({ group, circuit, models, track }) {
       );
       b.group.rotation.y = -ang;
       if (b.isFrigate) {
-        // Fragatas planam em correntes térmicas com inclinação suave das asas
         const glide = 0.12 + Math.sin(clock * 1.1 + b.phase) * 0.08;
         b.wL.rotation.z = -glide;
         b.wR.rotation.z = glide;
@@ -302,14 +307,15 @@ export function createRaceLife({ group, circuit, models, track }) {
   }
 
   function checkTrafficInteraction(playerS, playerLane) {
-    if (playerLane >= ROAD_HALF_WIDTH * 0.25) return null;
+    // Só há interação se o ciclista sair da ciclovia costeira e invadir as faixas motorizadas (> -1.55m)
+    if (playerLane <= -1.55) return null;
     if (clock - lastTrafficAlert < 3.5) return null;
     for (const c of cars) {
-      if (Math.abs(c.s - playerS) < 5.5 && Math.abs(c.lane - playerLane) < 1.7) {
+      if (Math.abs(c.s - playerS) < 5.5 && Math.abs(c.lane - playerLane) < 1.65) {
         lastTrafficAlert = clock;
         return {
-          message: 'Atenção! Volte para a ciclovia verde fora do fluxo de carros!',
-          pushLane: 0.9,
+          message: 'Cuidado com os carros! Mantenha-se à esquerda na ciclovia junto ao mar!',
+          pushLane: -0.95,
         };
       }
     }

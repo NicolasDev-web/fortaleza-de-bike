@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { CLUBS } from '../config/clubs.js';
-import { applyStudioEnvironment, createStudioLights } from '../three/studioEnvironment.js';
+import { createCoastalEnvironmentManager, createStudioLights } from '../three/studioEnvironment.js';
 import { createCrestBannerTexture } from '../three/crestTextures.js';
 import { createCyclistFactory } from '../three/cyclistModel.js';
 import { openRaceOverlay, closeRaceOverlay } from '../transitions/modalTransition.js';
 import { buildBeiraMarCircuit } from './routeBuilder.js';
 import { preloadFortalezaModels } from './modelLoader.js';
-import { buildCorridorWorld } from './corridorWorld.js';
+import { buildCorridorWorld, TIME_OF_DAY_PRESETS } from './corridorWorld.js';
 import { createRaceSimulation } from './racePhysics.js';
 import { createRaceOverlayDom, createRaceHudController } from './raceHud.js';
 
@@ -16,11 +16,12 @@ const CAM_MODES = [
   { id: 'fp', label: '1ª pessoa' },
 ];
 
+const TIME_ORDER = ['sunset', 'day', 'twilight'];
+
 export function createRaceMode({
   data,
   triggerEl,
   getCss,
-  isDark,
   reduceMotion,
   getSelectedClub,
   onClubSync,
@@ -44,9 +45,10 @@ export function createRaceMode({
   let loadedModels = null;
   let riderMeshes = [];
   let sim = null;
-  let envDispose = null;
+  let envManager = null;
 
   let selectedClubId = (getSelectedClub?.() || CLUBS[0]).id;
+  let timeOfDayId = 'sunset';
   let phase = 'closed'; // closed | lobby | countdown | racing | podium
   let camIdx = 0;
   let countdownTimer = 0;
@@ -73,17 +75,47 @@ export function createRaceMode({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     scene = new THREE.Scene();
-    envDispose = applyStudioEnvironment(renderer, scene);
-    cam = new THREE.PerspectiveCamera(62, 1, 0.2, 3200);
+    envManager = createCoastalEnvironmentManager(renderer, scene);
+    cam = new THREE.PerspectiveCamera(62, 1, 0.2, 3400);
     lights = createStudioLights(scene, { castShadows: true });
-    lights.sun.shadow.camera.left = -42;
-    lights.sun.shadow.camera.right = 42;
-    lights.sun.shadow.camera.top = 42;
-    lights.sun.shadow.camera.bottom = -42;
+    lights.sun.shadow.camera.left = -44;
+    lights.sun.shadow.camera.right = 44;
+    lights.sun.shadow.camera.top = 44;
+    lights.sun.shadow.camera.bottom = -44;
     lights.sun.shadow.camera.near = 2;
-    lights.sun.shadow.camera.far = 160;
+    lights.sun.shadow.camera.far = 175;
 
     factory = createCyclistFactory(renderer);
+  }
+
+  function applyTimeOfDay(nextId) {
+    timeOfDayId = TIME_OF_DAY_PRESETS[nextId] ? nextId : 'sunset';
+    const p = TIME_OF_DAY_PRESETS[timeOfDayId];
+
+    if (world) world.setTimeOfDay(timeOfDayId);
+    if (envManager) envManager.applyPreset(timeOfDayId);
+    if (lights) {
+      lights.hemi.color.setHex(p.hemiSky);
+      lights.hemi.groundColor.setHex(p.hemiGround);
+      lights.hemi.intensity = p.hemiIntensity;
+
+      lights.sun.color.setHex(p.sunColor);
+      lights.sun.intensity = p.sunIntensity;
+
+      lights.fill.color.setHex(p.fillColor);
+      lights.fill.intensity = p.fillIntensity;
+
+      lights.rim.color.setHex(p.rimColor);
+      lights.rim.intensity = p.rimIntensity;
+    }
+    if (renderer) {
+      renderer.toneMappingExposure = p.exposure;
+    }
+    if (factory) {
+      factory.setTheme(timeOfDayId === 'twilight');
+    }
+
+    syncTimeButtons();
   }
 
   function setupMatch(startPhase) {
@@ -92,21 +124,12 @@ export function createRaceMode({
     world = buildCorridorWorld({
       scene,
       circuit,
-      isDark: isDark(),
       createCrestBannerTexture,
       models: loadedModels,
+      initialTimeOfDay: timeOfDayId,
     });
 
-    // Iluminação realista de Hora Azul costeira (sem superexposição, sombras suaves)
-    lights.applyTheme(true, 1.35);
-    lights.hemi.intensity = 1.05;
-    lights.sun.intensity = 1.75;
-    lights.fill.intensity = 0.65;
-    renderer.toneMappingExposure = 1.06;
-    if (scene.environmentIntensity !== undefined) {
-      scene.environmentIntensity = 0.72;
-    }
-    factory.setTheme(true);
+    applyTimeOfDay(timeOfDayId);
 
     riderMeshes.forEach((m) => scene.remove(m.root));
     sim = createRaceSimulation(circuit, selectedClubId);
@@ -120,28 +143,81 @@ export function createRaceMode({
 
     const pSm = circuit.sampleAtS(sim.player.s);
     const startPos = pSm.pos.clone().addScaledVector(pSm.right, sim.player.lane);
-    camPos.copy(startPos).addScaledVector(pSm.tangent, -8).add(new THREE.Vector3(0, 3.8, 0));
-    camLook.copy(startPos).addScaledVector(pSm.tangent, 12).add(new THREE.Vector3(0, 1.1, 0));
+    camPos.copy(startPos).addScaledVector(pSm.tangent, -8).add(new THREE.Vector3(0, 3.6, 0));
+    camLook.copy(startPos).addScaledVector(pSm.tangent, 14).add(new THREE.Vector3(0, 1.2, 0));
 
     phase = startPhase;
     countdownTimer = 3.2;
     hud.setPhase(phase, touch);
     updateCamBtn();
+    syncTimeButtons();
     resize();
 
     if (startPhase === 'racing' || startPhase === 'countdown') {
       hud.showHint(
         touch
-          ? 'Segure Pedala, use ◀ ▶ para mudar de faixa e Turbo para arrancar.'
-          : 'W/↑ pedala · A/D ou ←/→ desvia · Shift ou Espaço Turbo · C troca câmera · Esc sai'
+          ? 'Segure Pedala, use ◀ ▶ na ciclovia junto ao mar e Turbo para arrancar.'
+          : 'W/↑ pedala · A/D ou ←/→ desvia · Shift/Espaço Turbo · C câmera · L horário · Esc sai'
       );
     }
+
+    // Hook diagnóstico somente-leitura/inspeção para validação automatizada de WebGL e fidelidade geográfica
+    window.__fortalezaRaceDebug = {
+      circuit,
+      getPerfInfo: () => ({
+        calls: renderer?.info?.render?.calls ?? 0,
+        triangles: renderer?.info?.render?.triangles ?? 0,
+        geometries: renderer?.info?.memory?.geometries ?? 0,
+        textures: renderer?.info?.memory?.textures ?? 0,
+        chunks: world?.getStats?.() ?? null,
+        playerS: sim?.player?.s ?? 0,
+        playerLane: sim?.player?.lane ?? 0,
+        timeOfDay: timeOfDayId,
+      }),
+      setTimeOfDay: (id) => applyTimeOfDay(id),
+      skipCountdown: () => {
+        if (phase === 'countdown') {
+          countdownTimer = 0;
+          phase = 'racing';
+          hud.setPhase('racing', touch);
+        }
+      },
+      teleportPlayer: (s, lane = -3.5) => {
+        if (!sim) return;
+        sim.player.s = Math.max(10, Math.min(circuit.length - 12, s));
+        sim.player.lane = lane;
+        const sm = circuit.sampleAtS(sim.player.s);
+        const pPos = sm.pos.clone().addScaledVector(sm.right, sim.player.lane);
+        camPos.copy(pPos).addScaledVector(sm.tangent, -6.6).add(new THREE.Vector3(0, 2.8, 0));
+        camLook.copy(pPos).addScaledVector(sm.tangent, 14).addScaledVector(sm.right, -0.5).add(new THREE.Vector3(0, 1.2, 0));
+      },
+    };
   }
 
   function updateCamBtn() {
     const btn = hud.$('rCam');
     if (btn) {
       btn.innerHTML = `Câmera: ${CAM_MODES[camIdx].label} <kbd>C</kbd>`;
+    }
+  }
+
+  function syncTimeButtons() {
+    const p = TIME_OF_DAY_PRESETS[timeOfDayId] || TIME_OF_DAY_PRESETS.sunset;
+    const topBtn = hud.$('rTime');
+    if (topBtn) {
+      topBtn.innerHTML = `Luz: ${p.shortLabel} <kbd>L</kbd>`;
+    }
+    ov.querySelectorAll('.r-time-opt').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.time === timeOfDayId));
+    });
+  }
+
+  function cycleTimeOfDay() {
+    const idx = TIME_ORDER.indexOf(timeOfDayId);
+    const next = TIME_ORDER[(idx + 1) % TIME_ORDER.length];
+    applyTimeOfDay(next);
+    if (phase === 'racing' || phase === 'countdown') {
+      hud.toast(`☀️ Iluminação: ${TIME_OF_DAY_PRESETS[next].label}`, 'info');
     }
   }
 
@@ -179,6 +255,8 @@ export function createRaceMode({
       });
 
       const hideFirstPerson = r.isPlayer && CAM_MODES[camIdx].id === 'fp' && phase === 'racing';
+      // Oculta neckGroup (neckMesh + head + helmet) e torso em 1ª pessoa para zero artefato na lente!
+      if (m.head.parent) m.head.parent.visible = !hideFirstPerson;
       m.head.visible = !hideFirstPerson;
       m.helmet.visible = !hideFirstPerson;
       m.torso.visible = !hideFirstPerson;
@@ -190,48 +268,59 @@ export function createRaceMode({
     const sm = circuit.sampleAtS(p.s);
     const pPos = sm.pos.clone().addScaledVector(sm.right, p.lane);
 
-    lights.sun.position.set(pPos.x - 22, 34, pPos.z + 18);
+    const sunOff = (TIME_OF_DAY_PRESETS[timeOfDayId] || TIME_OF_DAY_PRESETS.sunset).sunDirOffset;
+    lights.sun.position.set(pPos.x + sunOff[0], pPos.y + sunOff[1], pPos.z + sunOff[2]);
     lights.sun.target.position.copy(pPos);
     lights.sun.target.updateMatrixWorld();
 
     if (phase === 'lobby' || phase === 'podium') {
-      const ang = performance.now() * 0.00035;
+      const ang = performance.now() * 0.00032;
       desiredPos.set(
-        pPos.x + Math.cos(ang) * 7.6,
-        pPos.y + 2.55,
-        pPos.z + Math.sin(ang) * 7.6
+        pPos.x + Math.cos(ang) * 8.4,
+        pPos.y + 2.8,
+        pPos.z + Math.sin(ang) * 8.4
       );
-      desiredLook.copy(pPos).add(new THREE.Vector3(0, 1.05, 0));
+      desiredLook.copy(pPos).add(new THREE.Vector3(0, 1.15, 0));
       camPos.lerp(desiredPos, Math.min(1, dt * 4));
       camLook.lerp(desiredLook, Math.min(1, dt * 5));
-      cam.fov = 52;
+      cam.fov = 54;
     } else {
       const mode = CAM_MODES[camIdx].id;
       if (mode === 'fp') {
-        const bob = reduceMotion ? 0 : Math.sin(p.crank * 2) * 0.015 * Math.min(1, p.v / 5);
-        desiredPos.copy(pPos).add(new THREE.Vector3(0, 1.54 + bob, 0)).addScaledVector(sm.tangent, 0.08);
-        desiredLook.copy(pPos).addScaledVector(sm.tangent, 18).add(new THREE.Vector3(0, 1.15, 0));
+        const bob = reduceMotion ? 0 : Math.sin(p.crank * 2) * 0.014 * Math.min(1, p.v / 5);
+        desiredPos.copy(pPos).add(new THREE.Vector3(0, 1.56 + bob, 0)).addScaledVector(sm.tangent, 0.18);
+        desiredLook.copy(pPos).addScaledVector(sm.tangent, 19).add(new THREE.Vector3(0, 1.2, 0));
         camPos.copy(desiredPos);
         camLook.copy(desiredLook);
-        cam.fov = p.sprinting ? 79 : 72;
+        cam.fov = p.sprinting ? 78 : 71;
       } else if (mode === 'low') {
         desiredPos
           .copy(pPos)
-          .addScaledVector(sm.tangent, -4.4)
-          .addScaledVector(sm.right, -0.7)
-          .add(new THREE.Vector3(0, 1.55, 0));
-        desiredLook.copy(pPos).addScaledVector(sm.tangent, 12).add(new THREE.Vector3(0, 1.0, 0));
+          .addScaledVector(sm.tangent, -4.6)
+          .addScaledVector(sm.right, 0.55)
+          .add(new THREE.Vector3(0, 1.62, 0));
+        desiredLook
+          .copy(pPos)
+          .addScaledVector(sm.tangent, 13)
+          .addScaledVector(sm.right, -0.55)
+          .add(new THREE.Vector3(0, 1.08, 0));
         camPos.lerp(desiredPos, 1 - Math.exp(-dt * 8));
         camLook.lerp(desiredLook, 1 - Math.exp(-dt * 10));
         cam.fov = p.sprinting ? 68 : 60;
       } else {
-        const back = 6.2 + Math.min(2.2, p.v * 0.12);
-        const up = 2.65 + Math.min(0.8, p.v * 0.05);
+        const back = 6.4 + Math.min(2.1, p.v * 0.11);
+        const up = 2.75 + Math.min(0.75, p.v * 0.045);
         desiredPos
           .copy(pPos)
           .addScaledVector(sm.tangent, -back)
+          .addScaledVector(sm.right, 0.45)
           .add(new THREE.Vector3(0, up, 0));
-        desiredLook.copy(pPos).addScaledVector(sm.tangent, 11).add(new THREE.Vector3(0, 1.1, 0));
+        // Enquadra simultaneamente o mar/espigões à esquerda e o skyline do Meireles à direita
+        desiredLook
+          .copy(pPos)
+          .addScaledVector(sm.tangent, 12.5)
+          .addScaledVector(sm.right, -0.35)
+          .add(new THREE.Vector3(0, 1.18, 0));
         camPos.lerp(desiredPos, 1 - Math.exp(-dt * (reduceMotion ? 16 : 6.5)));
         camLook.lerp(desiredLook, 1 - Math.exp(-dt * (reduceMotion ? 16 : 9)));
         cam.fov = p.sprinting ? 69 : 61;
@@ -261,7 +350,7 @@ export function createRaceMode({
       else {
         phase = 'racing';
         hud.setPhase('racing', touch);
-        hud.toast('LARGADA! Vamos pela Orla Beira-Mar!', 'info');
+        hud.toast('LARGADA! Pela Orla de Fortaleza até o Jardim Japonês!', 'info');
       }
     }
 
@@ -269,16 +358,15 @@ export function createRaceMode({
     if (res.event) hud.toast(res.event, 'warn');
 
     if (phase === 'racing') {
-      // Interação viva com carros da avenida e anúncio dos marcos de Fortaleza
       const trafficHit = world.checkTraffic?.(sim.player.s, sim.player.lane);
       if (trafficHit) {
-        sim.player.lane = Math.min(4.6, sim.player.lane + trafficHit.pushLane);
+        sim.player.lane = Math.max(-4.8, sim.player.lane + trafficHit.pushLane);
         hud.toast(trafficHit.message, 'warn');
       }
 
       if (circuit.milestones) {
         for (const ms of circuit.milestones) {
-          if (!announcedMilestones.has(ms.s) && sim.player.s >= ms.s - 25) {
+          if (!announcedMilestones.has(ms.s) && sim.player.s >= ms.s - 22) {
             announcedMilestones.add(ms.s);
             hud.toast(`📍 ${ms.label}`, 'info');
           }
@@ -312,6 +400,7 @@ export function createRaceMode({
     if (phase !== 'closed') return;
     selectedClubId = (getSelectedClub?.() || CLUBS[0]).id;
     syncClubButtons();
+    syncTimeButtons();
     onActiveChange?.(true);
 
     const startBtn = hud.$('rStartBtn');
@@ -373,6 +462,12 @@ export function createRaceMode({
     });
   });
 
+  ov.querySelectorAll('.r-time-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyTimeOfDay(btn.dataset.time);
+    });
+  });
+
   hud.$('rStartBtn').addEventListener('click', () => setupMatch('countdown'));
   hud.$('rRetryBtn').addEventListener('click', () => setupMatch('countdown'));
   hud.$('rBackMapBtn').addEventListener('click', close);
@@ -381,6 +476,7 @@ export function createRaceMode({
     camIdx = (camIdx + 1) % CAM_MODES.length;
     updateCamBtn();
   });
+  hud.$('rTime')?.addEventListener('click', cycleTimeOfDay);
 
   const KEY_MAP = {
     ArrowUp: 'up',
@@ -406,6 +502,10 @@ export function createRaceMode({
     if (e.code === 'KeyC' && !e.repeat) {
       camIdx = (camIdx + 1) % CAM_MODES.length;
       updateCamBtn();
+      return;
+    }
+    if (e.code === 'KeyL' && !e.repeat) {
+      cycleTimeOfDay();
       return;
     }
     const k = KEY_MAP[e.code];
@@ -457,7 +557,7 @@ export function createRaceMode({
     open,
     close,
     dispose() {
-      envDispose?.();
+      envManager?.dispose();
       world?.dispose();
       factory?.dispose();
       renderer?.dispose();

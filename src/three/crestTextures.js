@@ -548,19 +548,25 @@ function paintBannerCanvas(canvas, club, crestImg) {
     drawCrestFallbackBadge(ctx, club, crestCx, crestCy, 112, 132);
   }
 
-  // Club typography on right
+  // Club typography on right (auto-fit within 286px so long names like FERROVIÁRIO never clip)
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.45)';
   ctx.shadowBlur = 8;
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 50px Archivo, Arial, sans-serif';
+  const titleText = club.nome.toUpperCase();
+  let fontSize = 46;
+  ctx.font = `800 ${fontSize}px Archivo, Arial, sans-serif`;
+  while (fontSize > 30 && ctx.measureText(titleText).width > 284) {
+    fontSize -= 2;
+    ctx.font = `800 ${fontSize}px Archivo, Arial, sans-serif`;
+  }
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(club.nome.toUpperCase(), 202, 102);
+  ctx.fillText(titleText, 200, 102, 288);
 
   ctx.fillStyle = club.accent === '#ffffff' ? '#e2ece8' : club.accent;
-  ctx.font = '600 24px "IBM Plex Mono", monospace';
-  ctx.fillText(`${club.sigla} · ${club.apelido}`, 204, 158);
+  ctx.font = '600 22px "IBM Plex Mono", monospace';
+  ctx.fillText(`${club.sigla} · ${club.apelido}`, 202, 156, 286);
   ctx.restore();
 }
 

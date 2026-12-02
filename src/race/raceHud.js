@@ -2,8 +2,8 @@ import { CLUBS } from '../config/clubs.js';
 import { esc } from '../data/networkData.js';
 
 const INFRA_META = {
-  v: { label: 'Ciclovia protegida', token: '--ciclovia' },
-  f: { label: 'Ciclofaixa pintada', token: '--ciclofaixa' },
+  v: { label: 'Ciclovia costeira protegida', token: '--ciclovia' },
+  f: { label: 'Travessia / Ciclofaixa', token: '--ciclofaixa' },
   r: { label: 'Ciclorrota', token: '--ciclorrota' },
   none: { label: 'Trecho sem estrutura', token: '--gap' },
 };
@@ -22,10 +22,13 @@ export function createRaceOverlayDom(circuit) {
     .map((m) => `<span class="r-mstone">${esc(m.label.split(' · ')[0])}</span>`)
     .join('');
 
+  const kmLabel = (circuit.length / 1000).toFixed(2).replace('.', ',');
+
   ov.innerHTML = `
     <canvas class="r-cv" aria-hidden="true"></canvas>
 
     <div class="r-top">
+      <button type="button" class="r-btn" id="rTime">Luz: Pôr do Sol <kbd>L</kbd></button>
       <button type="button" class="r-btn" id="rCam">Câmera: perseguição <kbd>C</kbd></button>
       <button type="button" class="r-btn" id="rExit">Sair <kbd>Esc</kbd></button>
     </div>
@@ -49,7 +52,7 @@ export function createRaceOverlayDom(circuit) {
       </div>
       <div class="r-progress-row">
         <div class="r-prog-bar"><i id="rProgFill"></i></div>
-        <span class="r-dist" id="rDist">0,00 / ${(circuit.length / 1000).toFixed(2).replace('.', ',')} km</span>
+        <span class="r-dist" id="rDist">0,00 / ${kmLabel} km</span>
       </div>
     </div>
 
@@ -72,9 +75,9 @@ export function createRaceOverlayDom(circuit) {
 
     <div class="r-lobby" id="rLobby">
       <div class="r-lobby-card">
-        <span class="eyebrow">Clássico da Malha · Rota Única Oficial</span>
+        <span class="eyebrow">Vitrine Georreferenciada · Praia de Iracema ao Meireles</span>
         <h2>${esc(circuit.title)}</h2>
-        <p class="small">Dispute o pelotão pela orla mais famosa de Fortaleza com trânsito vivo na avenida, torcedores com bandeiras no calçadão, jangadas no mar, gaivotas e monumentos 3D.</p>
+        <p class="small">Pedale pelo cartão-postal de Fortaleza na ciclovia costeira junto ao calçadão: saia de Iracema Guardiã e do Espigão da Rui Barbosa, atravesse o aterro do Meireles e a Nova Feirinha até o Jardim Japonês.</p>
 
         <div class="r-lobby-block">
           <span class="r-label">Escolha seu clube</span>
@@ -92,10 +95,28 @@ export function createRaceOverlayDom(circuit) {
           </div>
         </div>
 
+        <div class="r-lobby-block">
+          <span class="r-label">Luz e atmosfera de Fortaleza</span>
+          <div class="r-time-grid" role="group" aria-label="Horário e iluminação da orla">
+            <button type="button" class="r-time-opt" data-time="sunset" aria-pressed="true">
+              <strong>Pôr do Sol · 16h50</strong>
+              <span>Dourado no Espigão</span>
+            </button>
+            <button type="button" class="r-time-opt" data-time="day" aria-pressed="false">
+              <strong>Terra da Luz · 10h30</strong>
+              <span>Mar verde-esmeralda</span>
+            </button>
+            <button type="button" class="r-time-opt" data-time="twilight" aria-pressed="false">
+              <strong>Entardecer · 18h05</strong>
+              <span>Orla iluminada</span>
+            </button>
+          </div>
+        </div>
+
         <div class="r-route-spotlight">
           <div class="r-circuit-top">
             <strong>${esc(circuit.subtitle)}</strong>
-            <span class="r-pill">${(circuit.length / 1000).toFixed(2).replace('.', ',')} km · ${circuit.infraPct}% estrutura</span>
+            <span class="r-pill">${kmLabel} km · ~1 min · ${circuit.infraPct}% ciclovia</span>
           </div>
           <p class="r-circuit-desc">${esc(circuit.desc)}</p>
           <div class="r-mstones">${milestonesHtml}</div>
@@ -103,14 +124,14 @@ export function createRaceOverlayDom(circuit) {
 
         <div class="r-lobby-actions">
           <button type="button" class="r-start-btn" id="rStartBtn">Largar na Beira-Mar</button>
-          <span class="r-controls-note">W/↑ pedala · A/D ou ←/→ muda de faixa · Shift/Espaço turbo · C câmera</span>
+          <span class="r-controls-note">W/↑ pedala · A/D ou ←/→ faixa · Shift/Espaço turbo · C câmera · L luz</span>
         </div>
       </div>
     </div>
 
     <div class="r-podium" id="rPodium" hidden>
       <div class="r-podium-card">
-        <span class="eyebrow">Linha de chegada · Mercado dos Peixes (Mucuripe)</span>
+        <span class="eyebrow">Linha de chegada · ${esc(circuit.finishLabel || 'Jardim Japonês (Meireles)')}</span>
         <h2 id="rPodiumTitle">Você terminou em 1º lugar!</h2>
         <p class="small" id="rPodiumSub"></p>
         <div class="r-podium-cols">
@@ -206,7 +227,7 @@ export function createRaceHudController(ov, getCss) {
     const safePct = p.distTotal > 1 ? Math.round((100 * p.distProtected) / p.distTotal) : 100;
 
     $('rPodiumTitle').textContent = `Você terminou em ${p.rank}º lugar (${p.club.nome})!`;
-    $('rPodiumSub').textContent = `${circuit.title} · Tempo: ${(p.finishTime ?? sim.elapsed).toFixed(1).replace('.', ',')} s · ${safePct}% do percurso em estrutura cicloviária`;
+    $('rPodiumSub').textContent = `${circuit.title} · Tempo: ${(p.finishTime ?? sim.elapsed).toFixed(1).replace('.', ',')} s · ${safePct}% pedalado na ciclovia costeira`;
 
     $('rStandings').innerHTML = standings
       .map(

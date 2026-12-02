@@ -1,22 +1,23 @@
 import { CLUBS, RIDER_NAMES, SKINS } from '../config/clubs.js';
 
 export const ROAD_HALF_WIDTH = 5.4;
-export const PROTECTED_LANE_MIN = 1.9;
-export const PROTECTED_LANE_MAX = 4.5;
+// Ciclovia bidirecional da Nova Beira-Mar posicionada no LADO MAR (-right), junto ao calçadão!
+export const PROTECTED_LANE_MIN = -4.95;
+export const PROTECTED_LANE_MAX = -2.05;
 
 export function createRaceSimulation(circuit, playerClubId) {
   const playerClub = CLUBS.find((c) => c.id === playerClubId) || CLUBS[0];
   const racers = [];
 
-  // 9 ciclistas: 3 por clube, formando o pelotão completo
+  // 9 ciclistas: 3 por clube, alinhados junto à ciclovia costeira e bordo da avenida
   let slot = 0;
   for (let r = 0; r < 3; r++) {
     for (let cIdx = 0; cIdx < CLUBS.length; cIdx++) {
       const club = CLUBS[cIdx];
       const isPlayer = r === 0 && club.id === playerClub.id;
-      const laneOffsets = [-2.6, 0.2, 3.0];
-      const rowS = 36 - r * 5.2 - cIdx * 0.7;
-      const baseTopSpeed = 12.6 + (r === 1 ? 0.5 : r === 2 ? -0.25 : 0.25) + (Math.random() - 0.5) * 0.45;
+      const laneOffsets = [-4.15, -2.85, -1.05];
+      const rowS = 35 - r * 5.0 - cIdx * 0.65;
+      const baseTopSpeed = 13.8 + (r === 1 ? 0.5 : r === 2 ? -0.25 : 0.25) + (Math.random() - 0.5) * 0.45;
       racers.push({
         id: `${club.id}-${r}`,
         isPlayer,
@@ -52,7 +53,6 @@ export function createRaceSimulation(circuit, playerClubId) {
 
   function step(dt, input, phase) {
     if (phase === 'countdown') {
-      // Pequena animação de preparação no grid
       racers.forEach((r) => {
         r.lean *= 0.9;
       });
@@ -87,43 +87,44 @@ export function createRaceSimulation(circuit, playerClubId) {
       const sample = circuit.sampleAtS(player.s);
       const onProtectedLane =
         sample.infra !== 'none' &&
-        player.lane >= PROTECTED_LANE_MIN - 0.35 &&
+        player.lane >= PROTECTED_LANE_MIN - 0.3 &&
         player.lane <= PROTECTED_LANE_MAX + 0.35;
 
       const wantSprint = !!input.turbo && player.stamina > 6 && input.up;
       player.sprinting = wantSprint;
 
       if (wantSprint) {
-        const drain = player.drafting ? 18 : 26;
+        const drain = player.drafting ? 18 : 25;
         player.stamina = Math.max(0, player.stamina - drain * dt);
       } else {
-        const regen = input.up ? (player.drafting ? 17 : 11) : 20;
+        const regen = input.up ? (player.drafting ? 18 : 12) : 22;
         player.stamina = Math.min(100, player.stamina + regen * dt);
       }
 
-      // Velocidade alvo em m/s (~45–62 km/h em ritmo de prova arcade-sim)
-      let vmax = 13.6; // ~49 km/h
-      if (onProtectedLane && sample.infra === 'v') vmax = 14.8; // ciclovia livre
-      else if (sample.infra === 'none') vmax = 12.1; // sem estrutura = mais resistência/tráfego
+      // Velocidade calibrada para vitrine dinâmica de ~1,83 km em ~70–80s
+      let vmax = 14.5; // ~52 km/h na faixa de veículos
+      if (onProtectedLane && sample.infra === 'v') vmax = 15.8; // ~57 km/h na ciclovia costeira livre
+      else if (onProtectedLane && sample.infra === 'f') vmax = 15.2;
+      else if (sample.infra === 'none') vmax = 13.0;
 
-      if (player.drafting) vmax += 1.65;
-      if (wantSprint) vmax += 4.2;
+      if (player.drafting) vmax += 1.75;
+      if (wantSprint) vmax += 4.35;
 
       if (input.up) {
-        const accel = wantSprint ? 10.5 : 5.4;
-        player.v += (vmax - player.v) * Math.min(1, dt * (player.v < vmax ? accel * 0.35 : 2.2));
+        const accel = wantSprint ? 11.0 : 5.8;
+        player.v += (vmax - player.v) * Math.min(1, dt * (player.v < vmax ? accel * 0.36 : 2.3));
       } else if (input.down) {
-        player.v = Math.max(0, player.v - 13 * dt);
+        player.v = Math.max(0, player.v - 13.5 * dt);
       } else {
         player.v = Math.max(0, player.v - (2.4 + 0.04 * player.v * player.v) * dt);
       }
 
-      // Mudança lateral de faixa (esquerda = lane menor, direita = lane maior)
+      // Mudança lateral de faixa (esquerda = lado mar/ciclovia, direita = lado avenida/edifícios)
       const steerInput = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-      player.steer += (steerInput - player.steer) * Math.min(1, dt * (steerInput ? 9 : 11));
-      const lateralSpeed = 5.4 * (0.45 + 0.55 * Math.min(1, player.v / 9));
+      player.steer += (steerInput - player.steer) * Math.min(1, dt * (steerInput ? 9.5 : 11.5));
+      const lateralSpeed = 5.5 * (0.45 + 0.55 * Math.min(1, player.v / 9));
       player.lane = Math.max(
-        -ROAD_HALF_WIDTH + 0.75,
+        -ROAD_HALF_WIDTH + 0.55,
         Math.min(ROAD_HALF_WIDTH - 0.75, player.lane + player.steer * lateralSpeed * dt)
       );
       player.lean += (-player.steer * 0.24 - player.lean) * Math.min(1, dt * 8);
@@ -131,14 +132,14 @@ export function createRaceSimulation(circuit, playerClubId) {
       const ds = player.v * dt;
       player.s += ds;
       player.distTotal += ds;
-      if (sample.infra !== 'none') player.distProtected += ds;
+      if (onProtectedLane) player.distProtected += ds;
 
       player.wheel += ds / 0.34;
       player.crank += ((input.up ? 2.4 : 0.4) + player.v * 0.55) * dt * (wantSprint ? 1.25 : 1);
 
       if (sample.infra === 'none' && player.s - lastGapAlertS > 180) {
         lastGapAlertS = player.s;
-        alertEvent = 'Trecho sem estrutura cicloviária — atenção redobrada!';
+        alertEvent = 'Trecho compartilhado — atenção redobrada!';
       }
 
       if (player.s >= circuit.length) {
@@ -152,7 +153,7 @@ export function createRaceSimulation(circuit, playerClubId) {
       player.lean *= 0.92;
     }
 
-    // 3. Atualizar rivais de IA (pelotão competitivo e realista)
+    // 3. Atualizar rivais de IA (priorizam a ciclovia costeira no lado mar)
     racers.forEach((r) => {
       if (r.isPlayer) return;
       if (r.finished) {
@@ -163,46 +164,51 @@ export function createRaceSimulation(circuit, playerClubId) {
       }
 
       const sample = circuit.sampleAtS(r.s);
-      const wave = Math.sin(elapsed * 0.65 + r.aiPhase) * 0.65;
-      // Rubber-banding sutil para manter pelotão vivo
+      const wave = Math.sin(elapsed * 0.68 + r.aiPhase) * 0.65;
       const gapToPlayer = player.s - r.s;
-      const rubber = Math.max(-1.1, Math.min(1.8, gapToPlayer * 0.016));
-      let targetV = r.baseSpeed + wave + rubber + (r.drafting ? 1.1 : 0);
+      const rubber = Math.max(-1.15, Math.min(1.85, gapToPlayer * 0.018));
+      let targetV = r.baseSpeed + wave + rubber + (r.drafting ? 1.15 : 0);
 
-      if (sample.infra === 'v' && r.lane > 1.5) targetV += 0.4;
-      if (sample.infra === 'none') targetV -= 0.7;
+      const aiProtected = r.lane <= PROTECTED_LANE_MAX + 0.35;
+      if (sample.infra === 'v' && aiProtected) targetV += 0.5;
+      if (sample.infra === 'none') targetV -= 0.6;
 
-      // Sprint no final da prova
+      // Sprint na reta final (após a Nova Feirinha rumo ao Jardim Japonês)
       const remaining = circuit.length - r.s;
-      r.sprinting = remaining < 320 && r.stamina > 12;
+      r.sprinting = remaining < 235 && r.stamina > 12;
       if (r.sprinting) {
-        targetV += 2.2;
+        targetV += 2.3;
         r.stamina = Math.max(0, r.stamina - 18 * dt);
       }
 
-      r.v += (targetV - r.v) * Math.min(1, dt * 2.4);
+      r.v += (targetV - r.v) * Math.min(1, dt * 2.5);
 
-      // Escolha de faixa inteligente (tenta usar ciclovia ou desviar de quem está na frente)
-      let desiredLane = sample.infra !== 'none' ? 2.4 + Math.sin(r.aiPhase + elapsed * 0.25) * 1.4 : Math.sin(r.aiPhase + elapsed * 0.35) * 2.8;
+      let desiredLane =
+        sample.infra !== 'none'
+          ? -3.5 + Math.sin(r.aiPhase + elapsed * 0.28) * 1.15
+          : -1.8 + Math.sin(r.aiPhase + elapsed * 0.35) * 2.1;
+
       for (const other of racers) {
         if (other === r || other.finished) continue;
         const dsAhead = other.s - r.s;
-        if (dsAhead > 0.5 && dsAhead < 6.5 && Math.abs(other.lane - desiredLane) < 1.1) {
-          desiredLane += desiredLane > 0 ? -1.7 : 1.7;
+        if (dsAhead > 0.5 && dsAhead < 6.5 && Math.abs(other.lane - desiredLane) < 1.05) {
+          desiredLane += desiredLane < -3.3 ? 1.55 : -1.45;
           break;
         }
       }
-      desiredLane = Math.max(-ROAD_HALF_WIDTH + 0.85, Math.min(ROAD_HALF_WIDTH - 0.85, desiredLane));
+      desiredLane = Math.max(-ROAD_HALF_WIDTH + 0.65, Math.min(ROAD_HALF_WIDTH - 0.85, desiredLane));
       const dl = desiredLane - r.lane;
-      const moveLane = Math.max(-2.6, Math.min(2.6, dl * 1.8));
+      const moveLane = Math.max(-2.7, Math.min(2.7, dl * 1.85));
       r.lane += moveLane * dt;
-      r.steer = moveLane / 2.6;
+      r.steer = moveLane / 2.7;
       r.lean += (-r.steer * 0.2 - r.lean) * Math.min(1, dt * 6);
 
       const ds = r.v * dt;
       r.s += ds;
       r.distTotal += ds;
-      if (sample.infra !== 'none') r.distProtected += ds;
+      if (r.lane <= PROTECTED_LANE_MAX + 0.35 && sample.infra !== 'none') {
+        r.distProtected += ds;
+      }
 
       r.wheel += ds / 0.34;
       r.crank += (1.2 + r.v * 0.52) * dt;
