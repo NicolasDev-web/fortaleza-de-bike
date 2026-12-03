@@ -4,6 +4,14 @@ import { ROAD_HALF_WIDTH } from './racePhysics.js';
 import { buildFortalezaLandmarks, isClearOfTrack } from './fortalezaLandmarks.js';
 import { createRaceLife } from './raceLife.js';
 import { buildCourseObstacles3D, isInsideCrossStreetOpening } from './raceObstacles.js';
+import {
+  createCorridorTerrain,
+  makeRibbonGeometry,
+  makeStripGeometry,
+  OFFSHORE_Y,
+  OFFSHORE_Z,
+  TERRAIN_PLANE_WIDTH,
+} from './corridorTerrain.js';
 
 export const TIME_OF_DAY_PRESETS = {
   sunset: {
@@ -17,22 +25,23 @@ export const TIME_OF_DAY_PRESETS = {
     fogColor: '#d99e6e',
     fogNear: 460,
     fogFar: 2250,
-    waterColor: '#0e7576',
-    waterRoughness: 0.14,
-    waterMetalness: 0.30,
+    waterColor: '#0876b0',
+    waterRoughness: 0.26,
+    waterMetalness: 0.02,
+    waterReflection: 0.34,
     sandTint: '#f2dfc0',
     wetSandColor: '#9c8668',
     groundColor: '#cfc1a7',
     sunColor: 0xffcf86,
-    sunIntensity: 2.45,
+    sunIntensity: 2.25,
     hemiSky: 0x9bd4f5,
     hemiGround: 0x8c7252,
-    hemiIntensity: 1.15,
+    hemiIntensity: 1.08,
     fillColor: 0x7ec4df,
     fillIntensity: 0.78,
     rimColor: 0xffd79a,
-    rimIntensity: 1.15,
-    exposure: 1.08,
+    rimIntensity: 0.78,
+    exposure: 1.02,
     sunDirOffset: [-48, 19, -16], // Sol dourado baixo a oeste-noroeste sobre a Praia de Iracema / mar
     sunDiscPos: [-2150, 320, -640],
     sunDiscColor: '#ffe39e',
@@ -52,22 +61,23 @@ export const TIME_OF_DAY_PRESETS = {
     fogColor: '#b7e2f7',
     fogNear: 540,
     fogFar: 2500,
-    waterColor: '#0c8e8c',
-    waterRoughness: 0.17,
-    waterMetalness: 0.22,
+    waterColor: '#159ccb',
+    waterRoughness: 0.29,
+    waterMetalness: 0.02,
+    waterReflection: 0.65,
     sandTint: '#fbf0d9',
     wetSandColor: '#b29d7c',
     groundColor: '#dfd2ba',
     sunColor: 0xfffaf0,
-    sunIntensity: 2.55,
+    sunIntensity: 2.4,
     hemiSky: 0xcdf0ff,
     hemiGround: 0x9c8b6e,
     hemiIntensity: 1.25,
     fillColor: 0x9cd8f7,
     fillIntensity: 0.82,
     rimColor: 0xffffff,
-    rimIntensity: 0.85,
-    exposure: 1.05,
+    rimIntensity: 0.68,
+    exposure: 1.01,
     sunDirOffset: [16, 44, -24], // Sol tropical alto vindo do quadrante norte-leste marítimo
     sunDiscPos: [820, 1480, -1100],
     sunDiscColor: '#fffef5',
@@ -87,9 +97,10 @@ export const TIME_OF_DAY_PRESETS = {
     fogColor: '#243c58',
     fogNear: 400,
     fogFar: 1950,
-    waterColor: '#10546b',
-    waterRoughness: 0.15,
-    waterMetalness: 0.36,
+    waterColor: '#175b93',
+    waterRoughness: 0.24,
+    waterMetalness: 0.02,
+    waterReflection: 0.24,
     sandTint: '#b8a68a',
     wetSandColor: '#736652',
     groundColor: '#353d42',
@@ -101,8 +112,8 @@ export const TIME_OF_DAY_PRESETS = {
     fillColor: 0x6296cc,
     fillIntensity: 0.65,
     rimColor: 0xffbd82,
-    rimIntensity: 1.05,
-    exposure: 1.08,
+    rimIntensity: 0.74,
+    exposure: 1.06,
     sunDirOffset: [-46, 12, -14],
     sunDiscPos: [-2250, 125, -620],
     sunDiscColor: '#ffb570',
@@ -205,6 +216,7 @@ function makeCoastalAsphaltPBR() {
   const roughnessMap = new THREE.CanvasTexture(roughC);
   roughnessMap.wrapS = THREE.ClampToEdgeWrapping;
   roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.anisotropy = 4;
 
   const bumpMap = new THREE.CanvasTexture(bumpC);
   bumpMap.wrapS = THREE.ClampToEdgeWrapping;
@@ -325,31 +337,28 @@ function makeOceanWaterTextures() {
   const ctx = colC.getContext('2d');
   const bctx = bumpC.getContext('2d');
 
-  // Mar verde-esmeralda / azul-atlântico característico da costa de Fortaleza
-  const g = ctx.createLinearGradient(0, 0, S, S);
-  g.addColorStop(0, '#0f6e75');
-  g.addColorStop(0.5, '#168785');
-  g.addColorStop(1, '#0c5c69');
-  ctx.fillStyle = g;
+  // A textura modula as ondas. A cor do mar vem do horário em setTimeOfDay.
+  ctx.fillStyle = '#c1c1c1';
   ctx.fillRect(0, 0, S, S);
   bctx.fillStyle = '#747474';
   bctx.fillRect(0, 0, S, S);
 
-  ctx.strokeStyle = 'rgba(205, 248, 246, 0.26)';
+  ctx.strokeStyle = 'rgba(230, 230, 230, 0.17)';
   ctx.lineWidth = 3;
-  bctx.strokeStyle = '#d0d0d0';
+  bctx.strokeStyle = '#a9a9a9';
   bctx.lineWidth = 5;
-  for (let y = 14; y < S; y += 26) {
+  for (let x = 14; x < S; x += 26) {
     ctx.beginPath();
     bctx.beginPath();
-    for (let x = 0; x <= S; x += 16) {
-      const wy = y + Math.sin((x / S) * Math.PI * 4 + y * 0.05) * 5;
-      if (x === 0) {
-        ctx.moveTo(x, wy);
-        bctx.moveTo(x, wy);
+    for (let y = 0; y <= S; y += 16) {
+      const phase = (y / S) * Math.PI * 2;
+      const waveX = x + 5 * Math.sin(phase * 2 + x * 0.05) + 3 * Math.sin(phase * 3 + x * 0.13);
+      if (y === 0) {
+        ctx.moveTo(waveX, y);
+        bctx.moveTo(waveX, y);
       } else {
-        ctx.lineTo(x, wy);
-        bctx.lineTo(x, wy);
+        ctx.lineTo(waveX, y);
+        bctx.lineTo(waveX, y);
       }
     }
     ctx.stroke();
@@ -360,10 +369,25 @@ function makeOceanWaterTextures() {
   map.wrapS = THREE.RepeatWrapping;
   map.wrapT = THREE.RepeatWrapping;
   map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
   const bumpMap = new THREE.CanvasTexture(bumpC);
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.RepeatWrapping;
   return { map, bumpMap };
+}
+
+function makeSurfAlphaMap() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 2;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
+  gradient.addColorStop(0, '#000');
+  gradient.addColorStop(0.55, '#fff');
+  gradient.addColorStop(1, '#000');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  return new THREE.CanvasTexture(canvas);
 }
 
 function makeUrbanEsplanadeTextures() {
@@ -389,57 +413,6 @@ function makeUrbanEsplanadeTextures() {
   map.wrapT = THREE.RepeatWrapping;
   map.colorSpace = THREE.SRGBColorSpace;
   return map;
-}
-
-/**
- * Constrói fita contínua acompanhando a spline com normais voltadas para +Y (para cima!).
- * Nota matemática crítica: como `right = tangent x up`, para `leftOff < rightOff` os vértices
- * `base` (left) -> `base+1` (right) -> `base+2` (next left) formam sentido anti-horário visto de +Y.
- */
-function makeRibbonGeometry(samples, leftOffFn, rightOffFn, yLeft, yRight, uvScale = 0.08, conditionFn = null) {
-  const pos = [];
-  const uv = [];
-  const idx = [];
-  let vCursor = 0;
-  const getL = typeof leftOffFn === 'function' ? leftOffFn : () => leftOffFn;
-  const getR = typeof rightOffFn === 'function' ? rightOffFn : () => rightOffFn;
-
-  for (let i = 0; i < samples.length - 1; i++) {
-    const a = samples[i];
-    const b = samples[i + 1];
-    if (conditionFn && !conditionFn(a, b, i)) continue;
-
-    const aL = getL(a);
-    const aR = getR(a);
-    const bL = getL(b);
-    const bR = getR(b);
-
-    const axL = a.pos.x + a.right.x * aL;
-    const azL = a.pos.z + a.right.z * aL;
-    const axR = a.pos.x + a.right.x * aR;
-    const azR = a.pos.z + a.right.z * aR;
-
-    const bxL = b.pos.x + b.right.x * bL;
-    const bzL = b.pos.z + b.right.z * bL;
-    const bxR = b.pos.x + b.right.x * bR;
-    const bzR = b.pos.z + b.right.z * bR;
-
-    const base = vCursor;
-    pos.push(axL, yLeft, azL, axR, yRight, azR, bxL, yLeft, bzL, bxR, yRight, bzR);
-    const v0 = a.s * uvScale;
-    const v1 = b.s * uvScale;
-    uv.push(0, v0, 1, v0, 0, v1, 1, v1);
-    // Winding CCW visto de +Y -> normal (0, +1, 0) visível com FrontSide!
-    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
-    vCursor += 4;
-  }
-
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
 }
 
 export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, models, initialTimeOfDay = 'sunset' }) {
@@ -547,28 +520,30 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
 
   scene.fog = new THREE.Fog('#d99e6e', 460, 2250);
 
-  // Base terrestre ao sul e espelho oceânico distante ao norte (garante horizonte marítimo contínuo da Ponte dos Ingleses ao Farol do Mucuripe)
+  // Base contínua sob a orla, inclusive atrás da largada.
   const centerSample = circuit.sampleAtS(circuit.length * 0.5);
+  const terrain = createCorridorTerrain(circuit.samples, ROAD_HALF_WIDTH, centerSample.pos.x);
+  const terrainDepth = 7000;
+  const coastGeometry = (left, right, yLeft, yRight, uvScale) =>
+    makeStripGeometry(terrain.coast, left, right, yLeft, yRight, uvScale);
   const groundMat = track(new THREE.MeshStandardMaterial({ color: '#cfc1a7', roughness: 0.94 }));
-  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(14000, 7000)), groundMat);
+  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(TERRAIN_PLANE_WIDTH, terrainDepth)), groundMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(centerSample.pos.x, -0.45, centerSample.pos.z + 3450);
+  ground.position.set(centerSample.pos.x, -0.45, OFFSHORE_Z + terrainDepth / 2);
   ground.receiveShadow = true;
   group.add(ground);
 
   const waterTex = makeOceanWaterTextures();
   track(waterTex.map);
   track(waterTex.bumpMap);
-  waterTex.map.repeat.set(28, 56);
-  waterTex.bumpMap.repeat.set(28, 56);
+  waterTex.map.repeat.set(18, 8);
+  waterTex.bumpMap.repeat.copy(waterTex.map.repeat);
   const waterMat = track(
     new THREE.MeshStandardMaterial({
       map: waterTex.map,
       bumpMap: waterTex.bumpMap,
-      bumpScale: 0.14,
-      color: '#0e7576',
-      roughness: 0.14,
-      metalness: 0.30,
+      bumpScale: 0.055,
+      emissiveIntensity: 0.16,
     })
   );
 
@@ -576,49 +551,53 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
   const horizonSeaMat = track(
     new THREE.MeshStandardMaterial({
       map: waterTex.map,
-      color: '#0e7576',
-      roughness: 0.18,
-      metalness: 0.26,
+      roughness: 0.32,
+      metalness: 0.02,
+      emissiveIntensity: 0.13,
     })
   );
-  const horizonSea = new THREE.Mesh(track(new THREE.PlaneGeometry(14000, 7000)), horizonSeaMat);
+  const horizonSea = new THREE.Mesh(track(new THREE.PlaneGeometry(TERRAIN_PLANE_WIDTH, terrainDepth)), horizonSeaMat);
   horizonSea.rotation.x = -Math.PI / 2;
-  horizonSea.position.set(centerSample.pos.x, 1.8, centerSample.pos.z - 3850);
+  horizonSea.position.set(centerSample.pos.x, OFFSHORE_Y, OFFSHORE_Z - terrainDepth / 2);
   group.add(horizonSea);
 
-  // Fita costeira detalhada do Oceano Atlântico acompanhando a curvatura exata da praia (leve inclinação perspectiva +2.1m em -640m)
-  const seaEdgeFn = (sm) => -(ROAD_HALF_WIDTH + sm.promenadeWidth + sm.beachWidth);
+  // As superfícies largas compartilham seções norte-sul. A borda acompanha
+  // o calçadão sem girar o fundo oceânico com cada curva da pista.
+  const waterEdge = terrain.shoreEdge(1.4);
+  const wetSandEdge = terrain.shoreEdge(7.25);
+  const waterlineY = -0.18;
   const ocean = new THREE.Mesh(
-    track(makeRibbonGeometry(circuit.samples, -640, (sm) => seaEdgeFn(sm) + 1.4, 2.1, -0.18, 0.014)),
+    track(coastGeometry(terrain.offshoreEdge, waterEdge, OFFSHORE_Y, waterlineY, 0.014)),
     waterMat
   );
   ocean.receiveShadow = true;
   group.add(ocean);
 
   // Duas linhas animadas de arrebentação / espuma branca das ondas de Fortaleza
+  const surfAlpha = track(makeSurfAlphaMap());
   const foamMat = track(
-    new THREE.MeshBasicMaterial({ color: '#eefbff', transparent: true, opacity: 0.58, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: '#eefbff', alphaMap: surfAlpha, transparent: true, opacity: 0.58, depthWrite: false })
   );
   const foamInner = new THREE.Mesh(
-    track(makeRibbonGeometry(circuit.samples, (sm) => seaEdgeFn(sm) - 1.6, (sm) => seaEdgeFn(sm) + 2.2, -0.15, -0.11, 0.04)),
+    track(coastGeometry(terrain.shoreEdge(-1.6), waterEdge, -0.14, -0.14, 0.04)),
     foamMat
   );
   const foamOuterMat = track(
-    new THREE.MeshBasicMaterial({ color: '#dcf7fb', transparent: true, opacity: 0.34, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: '#dcf7fb', alphaMap: surfAlpha, transparent: true, opacity: 0.34, depthWrite: false })
   );
   const foamOuter = new THREE.Mesh(
-    track(makeRibbonGeometry(circuit.samples, (sm) => seaEdgeFn(sm) - 11.5, (sm) => seaEdgeFn(sm) - 8.4, -0.19, -0.18, 0.04)),
+    track(coastGeometry(terrain.shoreEdge(-11.5), terrain.shoreEdge(-8.4), -0.10, -0.10, 0.04)),
     foamOuterMat
   );
   group.add(foamInner, foamOuter);
 
   // Areia molhada espelhada junto à maré
   const wetSandMat = track(
-    new THREE.MeshStandardMaterial({ color: '#9c8668', roughness: 0.22, metalness: 0.10 })
+    new THREE.MeshStandardMaterial({ color: '#9c8668', roughness: 0.48 })
   );
   group.add(
     new THREE.Mesh(
-      track(makeRibbonGeometry(circuit.samples, (sm) => seaEdgeFn(sm) + 1.2, (sm) => seaEdgeFn(sm) + 7.5, -0.12, -0.03, 0.04)),
+      track(coastGeometry(waterEdge, wetSandEdge, waterlineY, -0.03, 0.04)),
       wetSandMat
     )
   );
@@ -633,22 +612,13 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
     new THREE.MeshStandardMaterial({
       map: sandTex.map,
       bumpMap: sandTex.bumpMap,
-      bumpScale: 0.07,
+      bumpScale: 0.035,
       color: '#f2dfc0',
       roughness: 0.90,
     })
   );
   const sandMesh = new THREE.Mesh(
-    track(
-      makeRibbonGeometry(
-        circuit.samples,
-        (sm) => seaEdgeFn(sm) + 7.0,
-        (sm) => -(ROAD_HALF_WIDTH + sm.promenadeWidth),
-        -0.03,
-        0.05,
-        0.045
-      )
-    ),
+    track(coastGeometry(wetSandEdge, (section) => section, -0.03, 0.05, 0.045)),
     sandMat
   );
   sandMesh.receiveShadow = true;
@@ -689,7 +659,7 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
       new THREE.MeshStandardMaterial({
         map: pavTex.map,
         bumpMap: pavTex.bumpMap,
-        bumpScale: 0.045,
+        bumpScale: 0.025,
         roughness: 0.82,
       })
     )
@@ -719,7 +689,7 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
         map: roadTex.map,
         roughnessMap: roadTex.roughnessMap,
         bumpMap: roadTex.bumpMap,
-        bumpScale: 0.03,
+        bumpScale: 0.018,
       })
     )
   );
@@ -771,12 +741,12 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
 
   // Calçada Sul (junto aos hotéis e residenciais do Meireles) + Esplanada Urbana
   const rightWalk = new THREE.Mesh(
-    track(makeRibbonGeometry(circuit.samples, ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + 4.2, 0.09, 0.09, 0.18)),
+    track(makeStripGeometry(circuit.samples, terrain.southRoadEdge, terrain.southWalkEdge, 0.09, 0.09, 0.18)),
     track(
       new THREE.MeshStandardMaterial({
         color: '#d4cfc4',
         bumpMap: pavTex.bumpMap,
-        bumpScale: 0.035,
+        bumpScale: 0.02,
         roughness: 0.84,
       })
     )
@@ -787,7 +757,7 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
   const espMap = track(makeUrbanEsplanadeTextures());
   espMap.repeat.set(8, 1);
   const esplanade = new THREE.Mesh(
-    track(makeRibbonGeometry(circuit.samples, ROAD_HALF_WIDTH + 4.2, 135, 0.02, 0.02, 0.03)),
+    track(makeStripGeometry(circuit.samples, terrain.southWalkEdge, terrain.esplanadeEdge, 0.02, 0.02, 0.03)),
     track(new THREE.MeshStandardMaterial({ map: espMap, roughness: 0.88 }))
   );
   esplanade.receiveShadow = true;
@@ -806,7 +776,7 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
     // Via transversal abrindo para o interior do bairro Meireles (+right)
     const sideRoad = new THREE.Mesh(track(new THREE.PlaneGeometry(92, st.width)), sideRoadMat);
     sideRoad.rotation.x = -Math.PI / 2;
-    sideRoad.rotation.z = -yaw;
+    sideRoad.rotation.z = yaw;
     // Posiciona a rua transversal de +5.4m até +97m no lado sul
     sideRoad.position.set(
       sm.pos.x + sm.right.x * (ROAD_HALF_WIDTH + 46),
@@ -952,9 +922,15 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
     scene.fog.far = p.fogFar;
 
     waterMat.color.set(p.waterColor);
+    waterMat.emissive.copy(waterMat.color);
     waterMat.roughness = p.waterRoughness;
     waterMat.metalness = p.waterMetalness;
-    horizonSeaMat.color.set(p.waterColor);
+    waterMat.envMap = scene.environment;
+    waterMat.envMapIntensity = p.waterReflection;
+    horizonSeaMat.color.copy(waterMat.color);
+    horizonSeaMat.emissive.copy(waterMat.emissive);
+    horizonSeaMat.envMap = waterMat.envMap;
+    horizonSeaMat.envMapIntensity = waterMat.envMapIntensity;
 
     sandMat.color.set(p.sandTint);
     wetSandMat.color.set(p.wetSandColor);
@@ -1003,8 +979,8 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
         camPos.z + currentPreset.sunDiscPos[2]
       );
 
-      waterTex.map.offset.x += dt * 0.026;
-      waterTex.map.offset.y += dt * 0.018;
+      waterTex.map.offset.x += dt * 0.016;
+      waterTex.map.offset.y += dt * 0.012;
       waterTex.bumpMap.offset.copy(waterTex.map.offset);
 
       // Movimento rítmico da espuma das ondas cearenses na areia molhada

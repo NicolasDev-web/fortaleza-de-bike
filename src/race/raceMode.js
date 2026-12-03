@@ -98,8 +98,8 @@ export function createRaceMode({
     timeOfDayId = TIME_OF_DAY_PRESETS[nextId] ? nextId : 'sunset';
     const p = TIME_OF_DAY_PRESETS[timeOfDayId];
 
-    if (world) world.setTimeOfDay(timeOfDayId);
     if (envManager) envManager.applyPreset(timeOfDayId);
+    if (world) world.setTimeOfDay(timeOfDayId);
     if (lights) {
       lights.hemi.color.setHex(p.hemiSky);
       lights.hemi.groundColor.setHex(p.hemiGround);

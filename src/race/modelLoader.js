@@ -19,6 +19,22 @@ const MODEL_FILES = {
 // Apenas ativos compactos próximos à pista projetam sombras no shadow map 42m; torres distantes só recebem sombra
 const CAST_SHADOW_KEYS = new Set(['quiosque', 'iracema', 'carro', 'feirinha']);
 
+const COASTAL_MATERIALS = {
+  PatinaIracema: { metalness: 0.82, normalStrength: 0.72 },
+  PedestalGranito: { metalness: 0, normalStrength: 0.75 },
+  PedestalConcreto: { metalness: 0, normalStrength: 0.7 },
+  FachadaMeireles: { metalness: 0, normalStrength: 0.75 },
+  ConcretoAparente: { metalness: 0, normalStrength: 0.7 },
+  MadeiraBrise: { metalness: 0, normalStrength: 0.8 },
+  ConcretoQuiosque: { metalness: 0, normalStrength: 0.75 },
+  MadeiraQuiosque: { metalness: 0, normalStrength: 0.8 },
+  VidroVaranda: { roughness: 0.19, metalness: 0 },
+  JanelaApagada: { roughness: 0.22, metalness: 0 },
+  CarPaint: { roughness: 0.27, metalness: 0.24 },
+  CabinGlass: { roughness: 0.16, metalness: 0 },
+  AlloyRim: { roughness: 0.31 },
+};
+
 let cachePromise = null;
 
 /**
@@ -81,13 +97,23 @@ function deduplicateModelTextures(modelsMap) {
 }
 
 function prepareSceneGroup(root, castShadow = false) {
+  const refined = new Set();
   root.traverse((obj) => {
-    if (obj.isMesh) {
-      obj.castShadow = castShadow;
-      obj.receiveShadow = true;
-      if (obj.material) {
-        obj.material.needsUpdate = true;
+    if (!obj.isMesh) return;
+    obj.castShadow = castShadow;
+    obj.receiveShadow = true;
+    const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const material of materials) {
+      if (!material || refined.has(material)) continue;
+      refined.add(material);
+      if (material.isMeshStandardMaterial && Object.prototype.hasOwnProperty.call(COASTAL_MATERIALS, material.name)) {
+        const { normalStrength, ...properties } = COASTAL_MATERIALS[material.name];
+        Object.assign(material, properties);
+        if (normalStrength && material.normalMap) {
+          material.normalScale.multiplyScalar(normalStrength);
+        }
       }
+      material.needsUpdate = true;
     }
   });
   return root;

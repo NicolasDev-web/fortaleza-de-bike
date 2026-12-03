@@ -34,7 +34,7 @@ export function createMapRidersOverlay({ map, NET, ST, getCss, isDark, reduceMot
   let currentSection = 'rede';
   let dirty = true;
 
-  function populate(net) {
+  function populate(net, immediately = false) {
     const n = NET[net];
     riders = n.pick.map((i, k) => {
       const p = n.paths[i];
@@ -54,14 +54,14 @@ export function createMapRidersOverlay({ map, NET, ST, getCss, isDark, reduceMot
         state: 'ride',
         timer: 0,
         lastStop: -99,
-        born: clock + 0.15 + k * 0.12,
+        born: immediately ? clock - 1 : clock + 0.15 + k * 0.12,
         turn0: 0,
         _dt: 0.033,
       };
     });
   }
 
-  populate('rede');
+  populate('rede', true);
 
   function mppNow() {
     const c = map.getCenter();
