@@ -84,6 +84,10 @@ function getFabricMicroMaps() {
   bctx.fillRect(716, 650, 4, 224);
   bctx.fillRect(816, 650, 4, 224);
   bctx.fillRect(618, 872, 300, 6);
+  // Race bib subtle raised edge on mid-lower back (centered at x=768, y=462..614)
+  bctx.strokeStyle = '#b8b8b8';
+  bctx.lineWidth = 4;
+  bctx.strokeRect(704, 462, 128, 152);
   // Elastic hem
   bctx.fillStyle = '#929292';
   bctx.fillRect(0, 944, 1024, 80);
@@ -103,6 +107,9 @@ function getFabricMicroMaps() {
   // Zipper metallic track (smoother)
   rctx.fillStyle = '#606060';
   rctx.fillRect(253, 55, 6, 885);
+  // Laminated Tyvek race bib (semi-matte satin finish)
+  rctx.fillStyle = '#8e8e8e';
+  rctx.fillRect(704, 462, 128, 152);
   // Silicone hem
   rctx.fillStyle = '#888888';
   rctx.fillRect(0, 950, 1024, 74);
@@ -293,6 +300,48 @@ function paintJerseyCanvas(canvas, club, crestImg) {
   // Small safety reflective tab below center pocket
   ctx.fillStyle = '#e8f1f5';
   ctx.fillRect(768 - 22, pocketY + pocketH + 16, 44, 10);
+
+  // Official competition race bib on mid-lower back (u=0.75 -> x=768, y=462..614)
+  // High-contrast silhouette anchor for chase camera celebrating founding years (FEC 18, CSC 14, FAC 33)
+  const bibW = 128;
+  const bibH = 152;
+  const bibX = 768 - bibW / 2;
+  const bibY = 462;
+  const bibNum = club.id === 'for' ? '18' : club.id === 'cea' ? '14' : '33';
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+  ctx.fillRect(bibX - 3, bibY + 4, bibW + 6, bibH + 4);
+  ctx.fillStyle = '#f6f8fa';
+  ctx.fillRect(bibX, bibY, bibW, bibH);
+  ctx.fillStyle = club.primary;
+  ctx.fillRect(bibX, bibY, bibW, 28);
+  ctx.fillStyle = club.accent || '#ffffff';
+  ctx.fillRect(bibX, bibY + 28, bibW, 5);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 13px "IBM Plex Mono", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('GP BEIRA-MAR', 768, bibY + 15);
+
+  ctx.save();
+  ctx.translate(768, bibY + 95);
+  ctx.scale(1, 1.42);
+  ctx.fillStyle = '#14181d';
+  ctx.font = '900 58px Archivo, Arial, sans-serif';
+  ctx.fillText(bibNum, 0, 0);
+  ctx.restore();
+
+  // Safety pins at the 4 corners of the bib
+  ctx.fillStyle = '#8a96a0';
+  for (const [px, py] of [
+    [bibX + 8, bibY + 8],
+    [bibX + bibW - 14, bibY + 8],
+    [bibX + 8, bibY + bibH - 12],
+    [bibX + bibW - 14, bibY + bibH - 12],
+  ]) {
+    ctx.fillRect(px, py, 6, 4);
+  }
   ctx.restore();
 
   // Torso UV aspect compensation (~1.84x vertical texel density vs circumferential)

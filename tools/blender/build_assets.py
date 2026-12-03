@@ -1293,9 +1293,11 @@ def make_car_wheel(name, parent, loc, radius, width, mats_wheel):
     rings_y = [[tuple(rot_x @ Vector(p)) for p in r] for r in rings]
     add_loft(bm, rings_y, mat_idx=0, cap_start=True, cap_end=True)
 
-    # Aro metálico saliente (à frente da face do pneu em ±width*0.50)
-    add_cyl(bm, (0, -width * 0.51, 0), (0, width * 0.51, 0), radius * 0.62, radius * 0.62, segs=12, mat_idx=1)
-    add_cyl(bm, (0, -width * 0.53, 0), (0, width * 0.53, 0), radius * 0.20, radius * 0.20, segs=8, mat_idx=0)
+    # Cavidade escura do freio recuada + aro estrela de 4 raios em liga leve (leitura clara do giro em movimento!)
+    add_cyl(bm, (0, -width * 0.44, 0), (0, width * 0.44, 0), radius * 0.62, radius * 0.62, segs=10, mat_idx=0)
+    add_box(bm, (0, 0, 0), (radius * 1.22, width * 1.04, radius * 0.21), mat_idx=1)
+    add_box(bm, (0, 0, 0), (radius * 0.21, width * 1.04, radius * 1.22), mat_idx=1)
+    add_cyl(bm, (0, -width * 0.54, 0), (0, width * 0.54, 0), radius * 0.20, radius * 0.20, segs=6, mat_idx=0)
 
     return finalize_bmesh_object(name, bm, mats_wheel, parent=parent, location=loc, uv_scale=1.2, smooth=True)
 
@@ -1457,27 +1459,44 @@ def build_veiculo_urbano():
     all_objs.append(moto_root)
 
     bm_mb = bmesh.new()
-    # Tanque e carenagem frontal tintáveis (CarBody_Moto)
+    # Tanque, carenagem frontal e capacete do motociclista tintáveis (CarBody_Moto)
     add_box(bm_mb, (0.24, 0.0, 0.84), (0.56, 0.34, 0.24), mat_idx=0, rot_euler=(0.0, 0.14, 0.0))
     add_box(bm_mb, (0.56, 0.0, 0.92), (0.26, 0.28, 0.26), mat_idx=0, rot_euler=(0.0, 0.36, 0.0))
     add_box(bm_mb, (-0.52, 0.0, 0.80), (0.52, 0.24, 0.14), mat_idx=0, rot_euler=(0.0, -0.18, 0.0))
+    # Capacete integral aerodinâmico do piloto na cor da moto
+    m_helm = Matrix.Translation((0.06, 0.0, 1.48)) @ Matrix.Diagonal((0.145, 0.125, 0.135, 1.0))
+    ret_h = bmesh.ops.create_icosphere(bm_mb, subdivisions=1, radius=1.0, matrix=m_helm)
+    h_verts = set(ret_h["verts"])
+    for f in bm_mb.faces:
+        if all(v in h_verts for v in f.verts):
+            f.material_index = 0
     obj_mb = finalize_bmesh_object(
-        "CarBody_Moto", bm_mb, [m_paint], parent=moto_root, bevel_width=0.025, bevel_segments=1, weighted_normal=True, uv_scale=0.8
+        "CarBody_Moto", bm_mb, [m_paint], parent=moto_root, bevel_width=0.02, bevel_segments=1, weighted_normal=True, uv_scale=0.8
     )
     all_objs.append(obj_mb)
 
     bm_mt = bmesh.new()
-    # Motor, quadro, banco, garfo, guidão, escape e luzes (CarTrim_Moto)
+    # Motor, quadro, banco, garfo, guidão, retrovisores, escape, luzes e motociclista (CarTrim_Moto)
     add_box(bm_mt, (0.02, 0.0, 0.50), (0.44, 0.20, 0.28), mat_idx=1)  # Bloco motor estreito
-    add_box(bm_mt, (-0.26, 0.0, 0.78), (0.64, 0.22, 0.11), mat_idx=1) # Banco escuro
+    add_box(bm_mt, (-0.26, 0.0, 0.78), (0.64, 0.24, 0.12), mat_idx=1) # Banco escuro
     add_cyl(bm_mt, (0.72, -0.09, 0.32), (0.44, -0.09, 1.06), 0.026, 0.026, segs=6, mat_idx=4)  # Garfo L
     add_cyl(bm_mt, (0.72, 0.09, 0.32), (0.44, 0.09, 1.06), 0.026, 0.026, segs=6, mat_idx=4)   # Garfo R
-    add_cyl(bm_mt, (0.44, -0.34, 1.08), (0.44, 0.34, 1.08), 0.020, 0.020, segs=6, mat_idx=1)  # Guidão
-    add_box(bm_mt, (0.45, -0.32, 1.18), (0.06, 0.11, 0.07), mat_idx=1)
-    add_box(bm_mt, (0.45, 0.32, 1.18), (0.06, 0.11, 0.07), mat_idx=1)
+    add_cyl(bm_mt, (0.44, -0.36, 1.08), (0.44, 0.36, 1.08), 0.020, 0.020, segs=6, mat_idx=1)  # Guidão
+    add_box(bm_mt, (0.45, -0.34, 1.20), (0.05, 0.12, 0.08), mat_idx=1)  # Retrovisor L
+    add_box(bm_mt, (0.45, 0.34, 1.20), (0.05, 0.12, 0.08), mat_idx=1)   # Retrovisor R
     add_cyl(bm_mt, (-0.12, -0.16, 0.36), (-0.82, -0.18, 0.48), 0.036, 0.044, segs=8, mat_idx=4)  # Escapamento
-    add_box(bm_mt, (0.66, 0.0, 0.94), (0.10, 0.18, 0.14), mat_idx=2)   # Farol
-    add_box(bm_mt, (-0.82, 0.0, 0.84), (0.08, 0.14, 0.08), mat_idx=3)  # Lanterna
+    add_box(bm_mt, (0.68, 0.0, 0.94), (0.10, 0.20, 0.15), mat_idx=2)   # Farol
+    add_box(bm_mt, (-0.82, 0.0, 0.84), (0.09, 0.16, 0.09), mat_idx=3)  # Lanterna traseira
+
+    # Motociclista articulado (silhueta nítida na câmera de jogo + faixa refletiva nas costas)
+    add_box(bm_mt, (-0.18, 0.0, 0.90), (0.24, 0.30, 0.18), mat_idx=1)  # Quadril no selim
+    add_box(bm_mt, (-0.08, 0.0, 1.17), (0.24, 0.34, 0.42), mat_idx=1, rot_euler=(0.0, 0.38, 0.0))  # Tronco/jaqueta
+    add_box(bm_mt, (-0.20, 0.0, 1.19), (0.04, 0.26, 0.10), mat_idx=4, rot_euler=(0.0, 0.38, 0.0))  # Faixa refletiva dorsal
+    add_box(bm_mt, (0.16, 0.0, 1.48), (0.10, 0.21, 0.09), mat_idx=0)   # Viseira escura do capacete
+    for sy in (-0.16, 0.16):
+        add_box(bm_mt, (0.00, sy, 0.78), (0.34, 0.11, 0.12), mat_idx=1, rot_euler=(0.0, 0.35, 0.0))   # Coxa
+        add_box(bm_mt, (-0.02, sy, 0.54), (0.12, 0.10, 0.32), mat_idx=1, rot_euler=(0.0, -0.20, 0.0)) # Canela/bota
+        add_cyl(bm_mt, (0.02, sy * 1.12, 1.30), (0.42, sy * 1.85, 1.09), 0.045, 0.036, segs=5, mat_idx=1) # Braço ao guidão
     obj_mt = finalize_bmesh_object("CarTrim_Moto", bm_mt, trim_mats, parent=moto_root, uv_scale=0.8)
     all_objs.append(obj_mt)
 

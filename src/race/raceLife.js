@@ -7,6 +7,61 @@ const CAR_COLORS = ['#eef2f5', '#c8232c', '#1c5eb8', '#2b323a', '#d8dde3', '#157
 const SHIRT_PALETTE = ['#f5f7f8', '#2972ad', '#e67a35', '#27966e', '#d64958', '#e6b832', '#4a5560'];
 const SKIN_PALETTE = ['#7c4c30', '#a66d48', '#c98e64', '#dfb18d'];
 
+export const VEHICLE_SPECS = {
+  Vehicle_Sedan: {
+    halfS: 2.22,
+    halfLane: 0.91,
+    cornerRadius: 0.24,
+    wheelRadius: 0.33,
+    shadowLen: 4.66,
+    shadowWid: 2.04,
+    label: 'sedan',
+  },
+  Vehicle_Hatch: {
+    halfS: 1.95,
+    halfLane: 0.88,
+    cornerRadius: 0.22,
+    wheelRadius: 0.32,
+    shadowLen: 4.12,
+    shadowWid: 1.96,
+    label: 'hatch',
+  },
+  Vehicle_SUV: {
+    halfS: 2.29,
+    halfLane: 0.97,
+    cornerRadius: 0.26,
+    wheelRadius: 0.37,
+    shadowLen: 4.82,
+    shadowWid: 2.14,
+    label: 'SUV',
+  },
+  Vehicle_Moto: {
+    halfS: 1.06,
+    halfLane: 0.38,
+    cornerRadius: 0.20,
+    wheelRadius: 0.32,
+    shadowLen: 2.28,
+    shadowWid: 0.84,
+    label: 'moto',
+  },
+};
+
+function makeVehicleShadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 32, 10, 64, 32, 60);
+  g.addColorStop(0, 'rgba(0, 0, 0, 0.56)');
+  g.addColorStop(0.62, 'rgba(0, 0, 0, 0.28)');
+  g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function makeFlagTexture(club) {
   const c = document.createElement('canvas');
   c.width = 128;
@@ -61,17 +116,34 @@ export function createRaceLife({ group, circuit, models, track }) {
 
   const cars = [];
   if (vehicleTemplates.length) {
+    const vehShadowGeo = track(new THREE.PlaneGeometry(1, 1));
+    const vehShadowMat = track(
+      new THREE.MeshBasicMaterial({
+        map: track(makeVehicleShadowTexture()),
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.88,
+      })
+    );
+
     const totalVehicles = 10;
     for (let i = 0; i < totalVehicles; i++) {
       const pick = vehicleTemplates[i % vehicleTemplates.length];
+      const spec = VEHICLE_SPECS[pick.name] || VEHICLE_SPECS.Vehicle_Sedan;
       const oncoming = i % 2 === 1;
-      // Faixa +0.10m segue oeste->leste; faixa +3.35m segue leste->oeste (via paisagística)
+      // Faixa +0.12m segue oeste->leste; faixa +3.35m segue leste->oeste (via paisagística)
       const lane = oncoming ? 3.35 : 0.12;
       const isMoto = pick.name === 'Vehicle_Moto';
       const speed = (oncoming ? -1 : 1) * (isMoto ? 12.2 : 8.8 + (i % 4) * 1.05);
       const s = (i / totalVehicles) * (L - 150) + 95;
 
       const mesh = cloneModelWithTint(pick.tpl, CAR_COLORS[i % CAR_COLORS.length], 'CarBody');
+      const shadowQuad = new THREE.Mesh(vehShadowGeo, vehShadowMat);
+      shadowQuad.rotation.x = -Math.PI / 2;
+      shadowQuad.scale.set(spec.shadowLen, spec.shadowWid, 1);
+      shadowQuad.position.set(0, 0.005, 0);
+      mesh.add(shadowQuad);
+
       const wheels = [];
       mesh.traverse((child) => {
         if (child.isObject3D && child.name.startsWith('Wheel_') && !child.parent?.name?.startsWith('Wheel_')) {
@@ -81,13 +153,26 @@ export function createRaceLife({ group, circuit, models, track }) {
 
       lifeGroup.add(mesh);
       cars.push({
+        id: `car_${i}`,
+        type: 'vehicle',
+        subType: pick.name,
+        label: spec.label,
         mesh,
         wheels,
-        wheelRadius: isMoto ? 0.30 : 0.34,
+        wheelRadius: spec.wheelRadius,
+        halfS: spec.halfS,
+        halfLane: spec.halfLane,
+        cornerRadius: spec.cornerRadius,
         s,
+        prevS: s,
         lane,
+        vS: speed,
+        vLane: 0,
         speed,
         oncoming,
+        hitTimer: -1,
+        hitRollSign: 1,
+        hitAmp: 0,
       });
     }
   }
@@ -238,20 +323,38 @@ export function createRaceLife({ group, circuit, models, track }) {
   }
 
   let clock = 0;
-  let lastTrafficAlert = -10;
 
   function update(dt, playerS) {
     clock += dt;
 
     for (const c of cars) {
+      c.prevS = c.s;
       const ds = c.speed * dt;
       c.s += ds;
-      if (c.s > L - 35) c.s = 55;
-      if (c.s < 50) c.s = L - 40;
+      c.vS = c.speed;
+      if (c.s > L - 35) {
+        c.s = 55;
+        c.prevS = c.s;
+      }
+      if (c.s < 50) {
+        c.s = L - 40;
+        c.prevS = c.s;
+      }
 
       const sm = circuit.sampleAtS(c.s);
       c.mesh.position.set(sm.pos.x + sm.right.x * c.lane, 0.02, sm.pos.z + sm.right.z * c.lane);
-      c.mesh.rotation.y = Math.atan2(-sm.tangent.z, sm.tangent.x) + (c.oncoming ? Math.PI : 0);
+      const baseYaw = Math.atan2(-sm.tangent.z, sm.tangent.x) + (c.oncoming ? Math.PI : 0);
+
+      let hitRoll = 0;
+      if (c.hitTimer >= 0) {
+        c.hitTimer += dt;
+        if (c.hitTimer > 0.55) {
+          c.hitTimer = -1;
+        } else {
+          hitRoll = Math.exp(-c.hitTimer * 8.5) * Math.sin(c.hitTimer * 24) * 0.065 * c.hitAmp * c.hitRollSign;
+        }
+      }
+      c.mesh.rotation.set(hitRoll, baseYaw, 0);
 
       const wheelDelta = -Math.abs(ds) / c.wheelRadius;
       for (const w of c.wheels) {
@@ -306,24 +409,22 @@ export function createRaceLife({ group, circuit, models, track }) {
     }
   }
 
-  function checkTrafficInteraction(playerS, playerLane) {
-    // Só há interação se o ciclista sair da ciclovia costeira e invadir as faixas motorizadas (> -1.55m)
-    if (playerLane <= -1.55) return null;
-    if (clock - lastTrafficAlert < 3.5) return null;
-    for (const c of cars) {
-      if (Math.abs(c.s - playerS) < 5.5 && Math.abs(c.lane - playerLane) < 1.65) {
-        lastTrafficAlert = clock;
-        return {
-          message: 'Cuidado com os carros! Mantenha-se à esquerda na ciclovia junto ao mar!',
-          pushLane: -0.95,
-        };
-      }
-    }
-    return null;
+  function notifyVehicleHit(carId, _normalS = 0, normalLane = 0, intensity = 0.5) {
+    const car = cars.find((c) => c.id === carId);
+    if (!car) return;
+    car.hitTimer = 0;
+    car.hitAmp = Math.min(1, 0.3 + intensity * 0.7);
+    const localSign = car.oncoming ? 1 : -1;
+    car.hitRollSign = (normalLane >= 0 ? 1 : -1) * localSign;
+  }
+
+  function getTrafficColliders() {
+    return cars;
   }
 
   return {
     update,
-    checkTrafficInteraction,
+    getTrafficColliders,
+    notifyVehicleHit,
   };
 }

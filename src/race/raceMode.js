@@ -61,16 +61,22 @@ export function createRaceMode({
   const camLook = new THREE.Vector3();
   const desiredPos = new THREE.Vector3();
   const desiredLook = new THREE.Vector3();
+  const camShakeOffset = new THREE.Vector3();
   const keys = { up: 0, down: 0, left: 0, right: 0, turbo: 0 };
+  let camTrauma = 0;
+  let camTraumaClock = 0;
+  let camTraumaDirLane = 0;
+  let camTraumaDirS = 0;
+  let lastImpactInfo = null;
 
   function ensureRenderer() {
     if (renderer) return;
     renderer = new THREE.WebGLRenderer({
       canvas: cv,
-      antialias: true,
+      antialias: !touch,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 1.75));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -140,6 +146,8 @@ export function createRaceMode({
     });
 
     announcedMilestones = new Set();
+    camTrauma = 0;
+    lastImpactInfo = null;
 
     const pSm = circuit.sampleAtS(sim.player.s);
     const startPos = pSm.pos.clone().addScaledVector(pSm.right, sim.player.lane);
@@ -172,8 +180,19 @@ export function createRaceMode({
         chunks: world?.getStats?.() ?? null,
         playerS: sim?.player?.s ?? 0,
         playerLane: sim?.player?.lane ?? 0,
+        playerV: sim?.player?.v ?? 0,
+        playerVLane: sim?.player?.vLane ?? 0,
+        impactCount: sim?.impactCount ?? 0,
+        activeContacts: sim?.collisionManager?.getActiveContactCount?.() ?? 0,
+        impactState: sim?.player?.impactState ? { ...sim.player.impactState } : null,
+        lastImpact: lastImpactInfo,
         timeOfDay: timeOfDayId,
       }),
+      getSim: () => sim,
+      getWorld: () => world,
+      setInputKey: (key, val) => {
+        if (key in keys) keys[key] = val ? 1 : 0;
+      },
       setTimeOfDay: (id) => applyTimeOfDay(id),
       skipCountdown: () => {
         if (phase === 'countdown') {
@@ -182,10 +201,14 @@ export function createRaceMode({
           hud.setPhase('racing', touch);
         }
       },
-      teleportPlayer: (s, lane = -3.5) => {
+      teleportPlayer: (s, lane = -3.5, v = null) => {
         if (!sim) return;
         sim.player.s = Math.max(10, Math.min(circuit.length - 12, s));
+        sim.player.prevS = sim.player.s;
         sim.player.lane = lane;
+        sim.player.vLane = 0;
+        if (typeof v === 'number') sim.player.v = v;
+        sim.collisionManager?.reset?.();
         const sm = circuit.sampleAtS(sim.player.s);
         const pPos = sm.pos.clone().addScaledVector(sm.right, sim.player.lane);
         camPos.copy(pPos).addScaledVector(sm.tangent, -6.6).add(new THREE.Vector3(0, 2.8, 0));
@@ -243,15 +266,17 @@ export function createRaceMode({
       const sm = circuit.sampleAtS(r.s);
       const wx = sm.pos.x + sm.right.x * r.lane;
       const wz = sm.pos.z + sm.right.z * r.lane;
-      const yaw = Math.atan2(-sm.tangent.z, sm.tangent.x) - r.steer * 0.16;
+      const yawOff = r.isPlayer ? r.yawOffset : -r.steer * 0.16;
+      const yaw = Math.atan2(-sm.tangent.z, sm.tangent.x) + yawOff;
 
       m.root.position.set(wx, 0.02, wz);
       m.root.rotation.y = yaw;
       m.lean.rotation.x = r.lean;
       m.pose(r.crank, r.wheel, {
         sprint: r.sprinting ? 1 : 0,
-        steer: -r.steer * 0.3,
+        steer: -r.steer * 0.42,
         speed: r.v,
+        impact: r.impactPose,
       });
 
       const hideFirstPerson = r.isPlayer && CAM_MODES[camIdx].id === 'fp' && phase === 'racing';
@@ -327,7 +352,25 @@ export function createRaceMode({
       }
     }
 
-    cam.position.copy(camPos);
+    camShakeOffset.set(0, 0, 0);
+    if (camTrauma > 0.001 && !reduceMotion && phase === 'racing') {
+      camTraumaClock += dt;
+      const shakeMag = camTrauma * camTrauma;
+      const latPulse =
+        Math.sin(camTraumaClock * 36.0) * 0.22 * shakeMag +
+        camTraumaDirLane * 0.14 * shakeMag;
+      const vertPulse = Math.cos(camTraumaClock * 44.0) * 0.12 * shakeMag;
+      const fwdPulse = camTraumaDirS * 0.18 * shakeMag;
+      camShakeOffset
+        .addScaledVector(sm.right, latPulse)
+        .addScaledVector(sm.tangent, fwdPulse);
+      camShakeOffset.y += vertPulse;
+      camTrauma = Math.max(0, camTrauma - dt * 2.35);
+    } else {
+      camTrauma = 0;
+    }
+
+    cam.position.copy(camPos).add(camShakeOffset);
     cam.lookAt(camLook);
     cam.updateProjectionMatrix();
   }
@@ -354,16 +397,40 @@ export function createRaceMode({
       }
     }
 
-    const res = sim.step(dt, keys, phase);
+    if (phase === 'racing' && world) {
+      world.stepTraffic(dt, sim.player.s);
+    }
+
+    const res = sim.step(
+      dt,
+      keys,
+      phase,
+      world
+        ? {
+            staticObstacles: world.getStaticObstacles(),
+            trafficColliders: world.getTrafficColliders(),
+          }
+        : undefined
+    );
     if (res.event) hud.toast(res.event, 'warn');
+    if (res.impactEvent) {
+      lastImpactInfo = { ...res.impactEvent, time: sim.elapsed };
+      world?.notifyCollisionVisual?.(res.impactEvent);
+      if (!res.impactEvent.curbHop) {
+        const addTrauma =
+          res.impactEvent.severity === 'heavy'
+            ? 0.92
+            : res.impactEvent.severity === 'medium'
+              ? 0.56
+              : 0.28;
+        camTrauma = Math.min(1.0, Math.max(camTrauma, addTrauma));
+        camTraumaClock = 0;
+        camTraumaDirLane = res.impactEvent.normalLane ?? 0;
+        camTraumaDirS = res.impactEvent.normalS ?? 0;
+      }
+    }
 
     if (phase === 'racing') {
-      const trafficHit = world.checkTraffic?.(sim.player.s, sim.player.lane);
-      if (trafficHit) {
-        sim.player.lane = Math.max(-4.8, sim.player.lane + trafficHit.pushLane);
-        hud.toast(trafficHit.message, 'warn');
-      }
-
       if (circuit.milestones) {
         for (const ms of circuit.milestones) {
           if (!announcedMilestones.has(ms.s) && sim.player.s >= ms.s - 22) {

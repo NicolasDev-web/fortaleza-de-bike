@@ -3,6 +3,7 @@ import { CLUBS } from '../config/clubs.js';
 import { ROAD_HALF_WIDTH } from './racePhysics.js';
 import { buildFortalezaLandmarks, isClearOfTrack } from './fortalezaLandmarks.js';
 import { createRaceLife } from './raceLife.js';
+import { buildCourseObstacles3D, isInsideCrossStreetOpening } from './raceObstacles.js';
 
 export const TIME_OF_DAY_PRESETS = {
   sunset: {
@@ -725,15 +726,31 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
   roadProtected.receiveShadow = true;
   group.add(roadProtected);
 
-  // Meio-fio separador físico da ciclovia no LADO MAR (-2.02m .. -1.78m) + tachões refletores
+  // Meio-fio separador físico da ciclovia no LADO MAR (-2.02m .. -1.78m) com aberturas reais nos cruzamentos + tachões refletores
   const curb = new THREE.Mesh(
-    track(makeRibbonGeometry(circuit.samples, -2.02, -1.78, 0.12, 0.12, 0.2, (a) => a.infra === 'v')),
+    track(
+      makeRibbonGeometry(
+        circuit.samples,
+        -2.02,
+        -1.78,
+        0.11,
+        0.11,
+        0.2,
+        (a, b) =>
+          a.infra === 'v' &&
+          b.infra === 'v' &&
+          !isInsideCrossStreetOpening(circuit, a.s, 0) &&
+          !isInsideCrossStreetOpening(circuit, b.s, 0)
+      )
+    ),
     track(new THREE.MeshStandardMaterial({ color: '#d8ddd8', roughness: 0.70 }))
   );
   curb.receiveShadow = true;
   group.add(curb);
 
-  const studSamples = circuit.samples.filter((sm, i) => i % 2 === 0 && sm.infra !== 'none');
+  const studSamples = circuit.samples.filter(
+    (sm, i) => i % 2 === 0 && sm.infra !== 'none' && !isInsideCrossStreetOpening(circuit, sm.s, 0.5)
+  );
   if (studSamples.length) {
     const studGeo = track(new THREE.BoxGeometry(0.18, 0.045, 0.18));
     const studMat = track(
@@ -890,6 +907,9 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
   // Marcos geográficos de Fortaleza (InstancedMesh + GLBs PBR orientados corretamente)
   const landmarks = buildFortalezaLandmarks({ group, circuit, models, track });
 
+  // Obstáculos físicos de pista, balizadores AMC e gradis de borda da prova
+  const courseObstacles = buildCourseObstacles3D({ group, circuit, track });
+
   // Vida Urbana Costeira (trânsito nas faixas sul, banhistas/corredores, torcedores e aves marinhas)
   const life = createRaceLife({ group, circuit, models, track });
 
@@ -955,9 +975,14 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
   setTimeOfDay(initialTimeOfDay);
 
   let waveClock = 0;
+  let trafficSteppedThisFrame = false;
   return {
     setTimeOfDay,
     getTimeOfDay: () => currentPreset,
+    stepTraffic(dt, playerS = 0) {
+      life.update(dt, playerS);
+      trafficSteppedThisFrame = true;
+    },
     update(dt, camPos, lifeCtx = {}) {
       waveClock += dt;
       const pS = lifeCtx.playerS ?? 0;
@@ -987,9 +1012,19 @@ export function buildCorridorWorld({ scene, circuit, createCrestBannerTexture, m
       foamOuterMat.opacity = 0.24 + Math.cos(waveClock * 1.7 + 1.1) * 0.10;
 
       landmarks.update(dt, camPos);
-      life.update(dt, pS, lifeCtx.playerV ?? 0, Boolean(lifeCtx.isSprinting), camPos, lifeCtx.camLook);
+      courseObstacles.update(dt);
+      if (!trafficSteppedThisFrame) {
+        life.update(dt, pS, lifeCtx.playerV ?? 0, Boolean(lifeCtx.isSprinting), camPos, lifeCtx.camLook);
+      }
+      trafficSteppedThisFrame = false;
     },
-    checkTraffic: life.checkTrafficInteraction,
+    getStaticObstacles: () => courseObstacles.obstacles,
+    getTrafficColliders: () => life.getTrafficColliders(),
+    notifyCollisionVisual(hit) {
+      if (!hit?.obstacleId) return;
+      courseObstacles.notifyObstacleHit(hit.obstacleId, hit.normalS, hit.normalLane, hit.intensity);
+      life.notifyVehicleHit(hit.obstacleId, hit.normalS, hit.normalLane, hit.intensity);
+    },
     getStats() {
       const visibleChunks = chunks.filter((c) => c.visible).length;
       return { totalChunks: chunks.length, visibleChunks };

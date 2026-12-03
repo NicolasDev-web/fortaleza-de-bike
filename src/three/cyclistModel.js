@@ -12,7 +12,9 @@ const FRONT_X = 0.52;
 const BB_X = -0.06;
 const BB_Y = 0.275;
 const CRANK_LEN = 0.172;
-const HEAD_ANGLE_Z = 0.29; // ~73 deg head tube tilt
+const STEER_PIVOT_X = 0.3525;
+const STEER_PIVOT_Y = 0.7575;
+const HEAD_ANGLE_Z = Math.atan2(0.375 - 0.33, 0.835 - 0.68); // exact coaxial head-tube tilt (~73.8 deg)
 
 const _v1 = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -55,17 +57,33 @@ function aimLimbFromBottom(group, pBot, pTop) {
 }
 
 /**
- * Places and aims a symmetric tube/cylinder mesh between two 3D points.
+ * Places and aims a symmetric or aero-foiled tube mesh between two 3D points.
+ * When aspectX !== 1 or aspectZ !== 1, cross-section is shaped in the XY bike plane vs Z width.
  */
-function makeTubeBetween(p1, p2, rTop, rBot, segs, mat) {
+function makeTubeBetween(p1, p2, rTop, rBot, segs, mat, aspectX = 1, aspectZ = 1) {
   _v1.copy(p1);
   _v2.copy(p2);
   const len = _v1.distanceTo(_v2);
   const geo = new THREE.CylinderGeometry(rTop, rBot, len, segs, 1);
+  if (aspectX !== 1 || aspectZ !== 1) {
+    geo.scale(aspectX, 1, aspectZ);
+  }
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.addVectors(_v1, _v2).multiplyScalar(0.5);
-  _v2.sub(_v1).normalize();
-  mesh.quaternion.setFromUnitVectors(UP_VEC, _v2);
+  _yAxis.subVectors(_v2, _v1).normalize();
+  if (aspectX !== 1 || aspectZ !== 1) {
+    _xAxis.crossVectors(_yAxis, Z_VEC);
+    if (_xAxis.lengthSq() < 1e-6) {
+      _xAxis.set(1, 0, 0);
+    } else {
+      _xAxis.normalize();
+    }
+    _zAxis.crossVectors(_xAxis, _yAxis).normalize();
+    _mat4.makeBasis(_xAxis, _yAxis, _zAxis);
+    mesh.quaternion.setFromRotationMatrix(_mat4);
+  } else {
+    mesh.quaternion.setFromUnitVectors(UP_VEC, _yAxis);
+  }
   return mesh;
 }
 
@@ -399,10 +417,21 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
 
   // Shared bike & gear materials
   const tireMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.88, metalness: 0.04 })
+    new THREE.MeshStandardMaterial({ color: 0x191b1e, roughness: 0.86, metalness: 0.05 })
+  );
+  const tireSidewallMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x9b7248, roughness: 0.72, metalness: 0.04 })
   );
   const rimMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x24282e, roughness: 0.32, metalness: 0.45 })
+    new THREE.MeshStandardMaterial({ color: 0x2c323b, roughness: 0.26, metalness: 0.48 })
+  );
+  const gpsScreenMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x153542,
+      emissive: 0x38c6e6,
+      emissiveIntensity: 0.85,
+      roughness: 0.18,
+    })
   );
   const alloyMat = trackMat(
     new THREE.MeshStandardMaterial({ color: 0xc2cbd2, roughness: 0.25, metalness: 0.88 })
@@ -465,10 +494,10 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
   );
   const taillightMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xff2233,
+      color: 0xff2638,
       emissive: 0xff1e2d,
-      emissiveIntensity: 1.5,
-      roughness: 0.2,
+      emissiveIntensity: 2.1,
+      roughness: 0.16,
     })
   );
 
@@ -507,33 +536,56 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
     );
     wheelGroup.add(tire);
 
+    // Classic performance tan-wall casing band on high-detail wheels for crisp silhouette against dark asphalt
+    if (isHigh) {
+      for (const side of [-1, 1]) {
+        const sidewall = new THREE.Mesh(
+          new THREE.TorusGeometry(R_WHEEL - 0.034, 0.0065, 6, segT),
+          tireSidewallMat
+        );
+        sidewall.position.z = side * 0.019;
+        wheelGroup.add(sidewall);
+      }
+    }
+
+    // Deep-section 46mm aero carbon rim
     const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(R_WHEEL - 0.056, 0.017, segR, segT),
+      new THREE.TorusGeometry(R_WHEEL - 0.058, 0.021, segR, segT),
       rimMat
     );
+    rim.scale.set(1, 1, 0.66);
     wheelGroup.add(rim);
 
-    // Thin club accent ring on aero rim
+    // Crisp club accent ring + rotating valve/decal tick so spin is unmistakable
     const accentRim = new THREE.Mesh(
-      new THREE.TorusGeometry(R_WHEEL - 0.065, 0.004, 6, segT),
+      new THREE.TorusGeometry(R_WHEEL - 0.068, 0.0048, 6, segT),
       bundle.frameAccentMat
     );
     wheelGroup.add(accentRim);
 
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.09, 12), alloyMat);
+    if (isHigh) {
+      const valveStem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0024, 0.0024, 0.032, 6),
+        alloyMat
+      );
+      valveStem.position.set(0, -(R_WHEEL - 0.088), 0);
+      wheelGroup.add(valveStem);
+    }
+
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.092, 12), alloyMat);
     hub.rotation.x = Math.PI / 2;
     wheelGroup.add(hub);
 
-    const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.004, 18), alloyMat);
+    const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.004, 18), alloyMat);
     rotor.rotation.x = Math.PI / 2;
-    rotor.position.z = -0.028;
+    rotor.position.z = -0.029;
     wheelGroup.add(rotor);
 
-    const spokeGeo = new THREE.CylinderGeometry(0.0016, 0.0016, (R_WHEEL - 0.065) * 2, 4);
+    const spokeGeo = new THREE.CylinderGeometry(0.0018, 0.0018, (R_WHEEL - 0.072) * 2, 4);
     for (let i = 0; i < spokeCount; i++) {
       const sp = new THREE.Mesh(spokeGeo, alloyMat);
       sp.rotation.z = (i / spokeCount) * Math.PI;
-      sp.position.z = i % 2 === 0 ? 0.008 : -0.008;
+      sp.position.z = i % 2 === 0 ? 0.009 : -0.009;
       wheelGroup.add(sp);
     }
 
@@ -620,32 +672,40 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
     const pRearDropL = new THREE.Vector3(REAR_X, R_WHEEL, -0.056);
     const pRearDropR = new THREE.Vector3(REAR_X, R_WHEEL, 0.056);
 
-    // Main diamond tubes
-    body.add(registerFrame(makeTubeBetween(pBB, pSeatCluster, 0.021, 0.023, tubeSegs, bundle.frameMat)));
-    body.add(registerFrame(makeTubeBetween(pSeatCluster, pHeadTop, 0.020, 0.022, tubeSegs, bundle.frameMat)));
-    body.add(registerFrame(makeTubeBetween(pBB, pHeadBot, 0.025, 0.028, tubeSegs, bundle.frameMat)));
-    body.add(registerFrame(makeTubeBetween(pHeadBot, pHeadTop, 0.024, 0.024, tubeSegs, bundle.frameMat)));
+    // Main aero diamond tubes (sculpted airfoil profile in XY plane, slim in Z)
+    body.add(
+      registerFrame(makeTubeBetween(pBB, pSeatCluster, 0.022, 0.024, tubeSegs, bundle.frameMat, 1.34, 0.76))
+    );
+    body.add(
+      registerFrame(makeTubeBetween(pSeatCluster, pHeadTop, 0.021, 0.023, tubeSegs, bundle.frameMat, 1.18, 0.84))
+    );
+    body.add(
+      registerFrame(makeTubeBetween(pBB, pHeadBot, 0.026, 0.030, tubeSegs, bundle.frameMat, 1.42, 0.74))
+    );
+    body.add(
+      registerFrame(makeTubeBetween(pHeadBot, pHeadTop, 0.025, 0.025, tubeSegs, bundle.frameMat, 1.24, 0.84))
+    );
 
-    // Twin chainstays & seatstays in V
+    // Twin chainstays & dropped aero seatstays in V
     body.add(
       registerFrame(
-        makeTubeBetween(new THREE.Vector3(BB_X, BB_Y, -0.02), pRearDropL, 0.012, 0.016, tubeSegs, bundle.frameMat)
+        makeTubeBetween(new THREE.Vector3(BB_X, BB_Y, -0.02), pRearDropL, 0.013, 0.018, tubeSegs, bundle.frameMat, 1.28, 0.75)
       )
     );
     body.add(
       registerFrame(
-        makeTubeBetween(new THREE.Vector3(BB_X, BB_Y, 0.02), pRearDropR, 0.012, 0.016, tubeSegs, bundle.frameMat)
+        makeTubeBetween(new THREE.Vector3(BB_X, BB_Y, 0.02), pRearDropR, 0.013, 0.018, tubeSegs, bundle.frameMat, 1.28, 0.75)
       )
     );
     body.add(
       registerFrame(
-        makeTubeBetween(new THREE.Vector3(-0.195, 0.745, -0.018), pRearDropL, 0.009, 0.011, tubeSegs, bundle.frameMat),
+        makeTubeBetween(new THREE.Vector3(-0.188, 0.715, -0.018), pRearDropL, 0.010, 0.012, tubeSegs, bundle.frameMat, 1.22, 0.78),
         true
       )
     );
     body.add(
       registerFrame(
-        makeTubeBetween(new THREE.Vector3(-0.195, 0.745, 0.018), pRearDropR, 0.009, 0.011, tubeSegs, bundle.frameMat),
+        makeTubeBetween(new THREE.Vector3(-0.188, 0.715, 0.018), pRearDropR, 0.010, 0.012, tubeSegs, bundle.frameMat, 1.22, 0.78),
         true
       )
     );
@@ -670,9 +730,9 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
     bottleGroup.add(nozzle);
     body.add(bottleGroup);
 
-    // Seatpost & sculpted saddle + taillight
+    // Aero bladed seatpost & sculpted saddle + high-visibility LED taillight
     const pSaddleTop = new THREE.Vector3(-0.245, 0.925, 0);
-    body.add(makeTubeBetween(pSeatCluster, pSaddleTop, 0.015, 0.015, tubeSegs, darkMetalMat));
+    body.add(makeTubeBetween(pSeatCluster, pSaddleTop, 0.016, 0.016, tubeSegs, darkMetalMat, 1.45, 0.66));
 
     const saddleGroup = new THREE.Group();
     saddleGroup.position.set(-0.245, 0.935, 0);
@@ -687,12 +747,17 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
     saddleGroup.add(saddleNose);
     body.add(saddleGroup);
 
-    const taillight = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.032, 0.022), taillightMat);
-    taillight.position.set(-0.238, 0.87, 0);
+    const taillightHousing = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.042, 0.026), darkMetalMat);
+    taillightHousing.position.set(-0.238, 0.868, 0);
+    taillightHousing.rotation.z = 0.25;
+    body.add(taillightHousing);
+
+    const taillight = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.036, 0.022), taillightMat);
+    taillight.position.set(-0.246, 0.868, 0);
     taillight.rotation.z = 0.25;
     body.add(taillight);
 
-    // Rear wheel & cassette
+    // Rear wheel, cassette & compact rear derailleur
     const rearW = buildWheel(detail, bundle);
     rearW.wheelGroup.position.set(REAR_X, R_WHEEL, 0);
     body.add(rearW.wheelGroup);
@@ -702,6 +767,18 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
     cassette.rotation.x = Math.PI / 2;
     cassette.position.set(REAR_X, R_WHEEL, 0.032);
     body.add(cassette);
+
+    if (isHigh) {
+      const derailleurCage = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.068, 0.014), darkMetalMat);
+      derailleurCage.position.set(REAR_X - 0.008, R_WHEEL - 0.054, 0.044);
+      derailleurCage.rotation.z = -0.22;
+      body.add(derailleurCage);
+
+      const rearCaliper = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.028, 0.026), darkMetalMat);
+      rearCaliper.position.set(REAR_X + 0.054, R_WHEEL + 0.038, -0.032);
+      rearCaliper.rotation.z = -0.45;
+      body.add(rearCaliper);
+    }
 
     // Crankset, chainring & pedals
     const crankGroup = new THREE.Group();
@@ -744,9 +821,9 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
       )
     );
 
-    // ---------- FRONT STEERING ASSEMBLY (FORK + WHEEL + DROP BARS + HEADLIGHT) ----------
+    // ---------- FRONT STEERING ASSEMBLY (FORK + WHEEL + DROP BARS + GPS + HEADLIGHT) ----------
     const steerPivot = new THREE.Group();
-    steerPivot.position.set(0.352, 0.758, 0);
+    steerPivot.position.set(STEER_PIVOT_X, STEER_PIVOT_Y, 0);
     steerPivot.rotation.z = HEAD_ANGLE_Z;
     body.add(steerPivot);
 
@@ -757,26 +834,57 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
     steerUnTilt.rotation.z = -HEAD_ANGLE_Z;
     steerTurn.add(steerUnTilt);
 
-    // Relative to steerPivot (0.352, 0.758, 0)
-    const relHeadTop = new THREE.Vector3(0.33 - 0.352, 0.835 - 0.758, 0);
-    const relForkCrown = new THREE.Vector3(0.378 - 0.352, 0.675 - 0.758, 0);
-    const relFrontAxleL = new THREE.Vector3(FRONT_X - 0.352, R_WHEEL - 0.758, -0.052);
-    const relFrontAxleR = new THREE.Vector3(FRONT_X - 0.352, R_WHEEL - 0.758, 0.052);
-    const relStemTop = new THREE.Vector3(0.315 - 0.352, 0.895 - 0.758, 0);
-    const relBarCenter = new THREE.Vector3(0.415 - 0.352, 0.905 - 0.758, 0);
+    // Exact coaxial points along head-tube axis so large steer/shimmy angles have zero eccentric wobble
+    const sinH = Math.sin(HEAD_ANGLE_Z);
+    const cosH = Math.cos(HEAD_ANGLE_Z);
+    const relHeadTop = new THREE.Vector3(-sinH * 0.081, cosH * 0.081, 0);
+    const relForkCrown = new THREE.Vector3(sinH * 0.085, -cosH * 0.085, 0);
+    const relStemTop = new THREE.Vector3(-sinH * 0.143, cosH * 0.143, 0);
+    const relFrontAxleL = new THREE.Vector3(FRONT_X - STEER_PIVOT_X, R_WHEEL - STEER_PIVOT_Y, -0.052);
+    const relFrontAxleR = new THREE.Vector3(FRONT_X - STEER_PIVOT_X, R_WHEEL - STEER_PIVOT_Y, 0.052);
+    const relBarCenter = new THREE.Vector3(relStemTop.x + 0.102, relStemTop.y + 0.010, 0);
 
     steerUnTilt.add(
-      registerFrame(makeTubeBetween(relForkCrown, relFrontAxleL, 0.015, 0.011, tubeSegs, bundle.frameMat))
+      registerFrame(
+        makeTubeBetween(relForkCrown, relFrontAxleL, 0.016, 0.011, tubeSegs, bundle.frameMat, 1.48, 0.62)
+      )
     );
     steerUnTilt.add(
-      registerFrame(makeTubeBetween(relForkCrown, relFrontAxleR, 0.015, 0.011, tubeSegs, bundle.frameMat))
+      registerFrame(
+        makeTubeBetween(relForkCrown, relFrontAxleR, 0.016, 0.011, tubeSegs, bundle.frameMat, 1.48, 0.62)
+      )
     );
     steerUnTilt.add(makeTubeBetween(relHeadTop, relStemTop, 0.015, 0.015, tubeSegs, darkMetalMat));
-    steerUnTilt.add(makeTubeBetween(relStemTop, relBarCenter, 0.017, 0.016, tubeSegs, darkMetalMat));
+    steerUnTilt.add(makeTubeBetween(relStemTop, relBarCenter, 0.018, 0.016, tubeSegs, darkMetalMat, 1.15, 0.9));
 
     const dropBar = buildDropHandlebar(isHigh);
     dropBar.position.copy(relBarCenter);
     steerUnTilt.add(dropBar);
+
+    if (isHigh) {
+      // Out-front cycling GPS head unit (highly readable in 1st-person & showcase views)
+      const gpsMount = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.008, 0.016), darkMetalMat);
+      gpsMount.position.set(relBarCenter.x + 0.032, relBarCenter.y + 0.002, 0);
+      steerUnTilt.add(gpsMount);
+
+      const gpsBody = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.012, 0.034), darkMetalMat);
+      gpsBody.position.set(relBarCenter.x + 0.056, relBarCenter.y + 0.011, 0);
+      gpsBody.rotation.z = 0.18;
+      steerUnTilt.add(gpsBody);
+
+      const gpsScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.040, 0.028), gpsScreenMat);
+      gpsScreen.position.set(relBarCenter.x + 0.057, relBarCenter.y + 0.018, 0);
+      gpsScreen.rotation.order = 'ZYX';
+      gpsScreen.rotation.x = -Math.PI / 2;
+      gpsScreen.rotation.z = 0;
+      gpsScreen.rotation.y = -0.18;
+      steerUnTilt.add(gpsScreen);
+
+      const frontCaliper = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.030, 0.024), darkMetalMat);
+      frontCaliper.position.set(relFrontAxleL.x - 0.048, relFrontAxleL.y + 0.052, -0.034);
+      frontCaliper.rotation.z = 0.35;
+      steerUnTilt.add(frontCaliper);
+    }
 
     const headlight = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.048, 10), darkMetalMat);
     headlight.rotation.z = Math.PI / 2;
@@ -789,7 +897,7 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
     steerUnTilt.add(headlightLens);
 
     const frontW = buildWheel(detail, bundle);
-    frontW.wheelGroup.position.set(FRONT_X - 0.352, R_WHEEL - 0.758, 0);
+    frontW.wheelGroup.position.set(FRONT_X - STEER_PIVOT_X, R_WHEEL - STEER_PIVOT_Y, 0);
     steerUnTilt.add(frontW.wheelGroup);
     frameAccentMeshes.push(frontW.accentRim);
 
@@ -1061,12 +1169,14 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
     const legL = buildLeg(-1);
     const legR = buildLeg(1);
 
-    // Enable cast/receive shadows in high detail showcase
+    // Enable cast/receive shadows selectively (skip sub-2cm micro-parts like 1.8mm spokes/straps to save ~380 mobile shadow draw calls!)
     if (isHigh) {
       lean.traverse((obj) => {
         if (obj.isMesh && obj !== shadow) {
-          obj.castShadow = true;
-          obj.receiveShadow = true;
+          if (!obj.geometry.boundingSphere) obj.geometry.computeBoundingSphere();
+          const r = obj.geometry.boundingSphere?.radius ?? 0.1;
+          obj.castShadow = r >= 0.032;
+          obj.receiveShadow = r >= 0.025;
         }
       });
     }
@@ -1079,7 +1189,7 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
     const _elW = new THREE.Vector3();
     const _hoodW = new THREE.Vector3();
 
-    function updateLeg(leg, phase, sprintAmt) {
+    function updateLeg(leg, phase, sprintAmt, kneeOutAmt = 0) {
       // Pedal orbits BB clockwise (toward +X at top)
       const pedX = BB_X + CRANK_LEN * Math.sin(phase);
       const pedY = BB_Y + CRANK_LEN * Math.cos(phase);
@@ -1093,7 +1203,7 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
       _hipW.copy(leg.hipLocal).add(pelvisGroup.position);
       const [kx, ky] = solveIK2D(_hipW.x, _hipW.y, ankleX, ankleY, L_THIGH, L_CALF, 1);
 
-      _kneeW.set(kx, ky, leg.side * 0.092);
+      _kneeW.set(kx, ky, leg.side * (0.094 + kneeOutAmt));
       _ankleW.set(ankleX, ankleY, pedZ);
 
       aimLimbFromBottom(leg.thighGroup, _kneeW, _hipW);
@@ -1103,7 +1213,7 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
       leg.shoeGroup.rotation.z = ankleAngle;
     }
 
-    function updateArm(arm, hoodLocal) {
+    function updateArm(arm, hoodLocal, braceAmt = 0) {
       // World-in-body coordinates for shoulder and handlebar hood
       _shW.copy(arm.shoulderLocal).applyMatrix4(torsoPivot.matrix);
       _shW.add(pelvisGroup.position);
@@ -1115,41 +1225,79 @@ export function createCyclistFactory(renderer, { onTextureReady } = {}) {
       _hoodW.applyMatrix4(steerUnTilt.matrix).applyMatrix4(steerTurn.matrix).applyMatrix4(steerPivot.matrix);
 
       const [ex, ey] = solveIK2D(_shW.x, _shW.y, _hoodW.x, _hoodW.y, L_UPPER_ARM, L_FOREARM, -1);
-      _elW.set(ex, ey, (_shW.z + _hoodW.z) * 0.52);
+      // Athletic road-cycling elbow flare + shock-absorption bend during impacts
+      const elbowFlare = arm.side * (0.034 + 0.058 * braceAmt);
+      _elW.set(ex - 0.018 * braceAmt, ey - 0.016 * braceAmt, (_shW.z + _hoodW.z) * 0.52 + elbowFlare);
 
       aimLimbFromBottom(arm.upperGroup, _elW, _shW);
       aimLimbFromBottom(arm.foreGroup, _hoodW, _elW);
     }
 
-    function pose(crank, wheel, { sprint = 0, steer = 0, speed = 0 } = {}) {
+    function pose(crank, wheel, { sprint = 0, steer = 0, speed = 0, impact = null } = {}) {
       const s = Math.max(0, Math.min(1, sprint));
-      const spd = Math.max(0, Math.min(1.5, speed));
+      // Normalize m/s race speeds (> 2.0) and normalized showcase/map speeds (0..1.5) uniformly
+      const spd = speed > 2.0 ? Math.min(1.4, speed / 11.5) : Math.max(0, Math.min(1.4, speed));
 
       // Rotate wheels & crankset
       frontW.wheelGroup.rotation.z = -wheel;
       rearW.wheelGroup.rotation.z = -wheel;
       crankGroup.rotation.z = -crank;
 
-      // Steer front fork/bars cleanly around head tube axis
-      steerTurn.rotation.y = steer * 0.42;
+      // Impact channels default cleanly to 0 when not colliding
+      const pitchJolt = impact ? impact.pitch || 0 : 0;
+      const frameRoll = impact ? impact.frameRoll || 0 : 0;
+      const frameYaw = impact ? impact.frameYaw || 0 : 0;
+      const barShimmy = impact ? impact.barShimmy || 0 : 0;
+      const pelvisShiftX = impact ? impact.pelvisShiftX || 0 : 0;
+      const pelvisShiftY = impact ? impact.pelvisShiftY || 0 : 0;
+      const pelvisShiftZ = impact ? impact.pelvisShiftZ || 0 : 0;
+      const torsoPitch = impact ? impact.torsoPitch || 0 : 0;
+      const torsoRoll = impact ? impact.torsoRoll || 0 : 0;
+      const torsoYaw = impact ? impact.torsoYaw || 0 : 0;
+      const headPitch = impact ? impact.headPitch || 0 : 0;
+      const headYaw = impact ? impact.headYaw || 0 : 0;
+      const headRoll = impact ? impact.headRoll || 0 : 0;
+      const elbowBrace = impact ? Math.max(0, Math.min(1.2, impact.elbowBrace || 0)) : 0;
+      const kneeOutL = impact ? Math.max(0, impact.kneeOutL || 0) : 0;
+      const kneeOutR = impact ? Math.max(0, impact.kneeOutR || 0) : 0;
+
+      // Steer front fork/bars cleanly around coaxial head-tube axis + impact handlebar shimmy
+      steerTurn.rotation.y = Math.max(-0.78, Math.min(0.78, steer * 0.48 + barShimmy));
 
       // Standing sprint posture + subtle cadence rhythm
       const bob = Math.sin(crank * 2) * (0.008 * spd + 0.018 * s);
       const sway = Math.sin(crank) * (0.018 * spd + 0.055 * s);
 
-      pelvisGroup.position.set(-0.225 + 0.085 * s, 0.965 + 0.078 * s + bob, 0);
-      body.rotation.x = sway * 0.7;
+      // Pitch/yaw/roll chassis around the front tire contact patch (FRONT_X, 0, 0) so front wheel stays 100% planted
+      if (Math.abs(pitchJolt) > 1e-4 || Math.abs(frameYaw) > 1e-4) {
+        body.rotation.set(sway * 0.7 + frameRoll, frameYaw, -pitchJolt);
+        _v1.set(FRONT_X, 0, 0).applyEuler(body.rotation);
+        body.position.set(FRONT_X - _v1.x, -_v1.y, -_v1.z);
+      } else {
+        body.position.set(0, 0, 0);
+        body.rotation.set(sway * 0.7 + frameRoll, 0, 0);
+      }
 
-      torsoPivot.rotation.z = -0.76 - 0.14 * s + Math.sin(crank * 2) * 0.025 * spd;
-      torsoPivot.rotation.y = -sway * 0.65;
-      head.rotation.z = 0.46 + 0.12 * s;
+      pelvisGroup.position.set(
+        -0.225 + 0.085 * s + pelvisShiftX,
+        0.965 + 0.078 * s + bob + pelvisShiftY,
+        pelvisShiftZ
+      );
+
+      torsoPivot.rotation.set(
+        torsoRoll,
+        -sway * 0.65 + torsoYaw,
+        -0.76 - 0.14 * s + Math.sin(crank * 2) * 0.025 * spd + torsoPitch
+      );
+      neckGroup.rotation.set(headRoll * 0.45, headYaw * 0.45, 0.28 + headPitch * 0.4);
+      head.rotation.set(headRoll * 0.55, headYaw * 0.55, 0.46 + 0.12 * s + headPitch * 0.6);
 
       torsoPivot.updateMatrix();
 
-      updateLeg(legR, crank, s);
-      updateLeg(legL, crank + Math.PI, s);
-      updateArm(armL, hoodLocalL);
-      updateArm(armR, hoodLocalR);
+      updateLeg(legR, crank, s, kneeOutR);
+      updateLeg(legL, crank + Math.PI, s, kneeOutL);
+      updateArm(armL, hoodLocalL, elbowBrace);
+      updateArm(armR, hoodLocalR, elbowBrace);
     }
 
     function setClub(nextClub) {
