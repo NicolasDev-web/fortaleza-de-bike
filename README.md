@@ -1,5 +1,7 @@
 # Fortaleza de Bike
 
+**[Ver online →](https://fortaleza-de-bike.vercel.app)**
+
 **Um mapa interativo da malha cicloviária de Fortaleza e uma corrida 3D pela Orla Beira-Mar.**
 
 Explore como ciclovias, ciclofaixas e ciclorrotas conectam os bairros, onde o percurso se interrompe e como a rede se aproxima das estações do Bicicletar. A experiência combina uma narrativa guiada pelo mapa com um circuito em primeira e terceira pessoa inspirado no traçado da orla.
